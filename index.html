@@ -436,11 +436,50 @@
     color: var(--accent);
   }
 
-  /* Right Inspector Sidebar */
+  /* Right Inspector Resizer & Sidebar */
+  .inspector-resizer {
+    width: 7px;
+    background: var(--border);
+    cursor: col-resize;
+    flex-shrink: 0;
+    position: relative;
+    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .inspector-resizer::after {
+    content: "";
+    width: 3px;
+    height: 36px;
+    border-radius: 999px;
+    background: #94a3b8;
+    opacity: 0.7;
+    transition: background 0.15s, opacity 0.15s;
+  }
+
+  .inspector-resizer:hover,
+  .inspector-resizer.dragging {
+    background: #bfdbfe;
+  }
+
+  .inspector-resizer:hover::after,
+  .inspector-resizer.dragging::after {
+    background: var(--accent);
+    opacity: 1;
+  }
+
+  body.resizing-inspector {
+    cursor: col-resize;
+    user-select: none;
+  }
+
   .sidebar-right {
-    width: 340px;
+    width: 380px;
+    min-width: 280px;
+    max-width: 75vw;
     background: var(--panel);
-    border-left: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -746,6 +785,9 @@
         </div>
       </div>
     </main>
+
+    <!-- Resizable Divider -->
+    <div class="inspector-resizer" id="inspectorResizer" title="Drag to resize editor panel (double-click to reset)"></div>
 
     <!-- Right Inspector -->
     <aside class="sidebar-right" id="inspector">
@@ -1887,10 +1929,64 @@
     ta.select();
     document.execCommand("copy");
     document.body.removeChild(ta);
-    showToast("Clinibee HTML copied to clipboard!");
+    showToast("HTML copied to clipboard!");
   }
 
   document.getElementById("btnCopyHtml").addEventListener("click", copyHtmlToClipboard);
+
+  // Resizable right inspector panel
+  (function initInspectorResizer() {
+    const WIDTH_KEY = "html_chart_inspector_width";
+    const DEFAULT_WIDTH = 380;
+    const MIN_WIDTH = 280;
+    const resizer = document.getElementById("inspectorResizer");
+    const inspector = document.getElementById("inspector");
+    if (!resizer || !inspector) return;
+
+    function applyWidth(w) {
+      const maxW = Math.max(MIN_WIDTH, Math.min(860, window.innerWidth - 320));
+      const clamped = Math.max(MIN_WIDTH, Math.min(maxW, Math.round(w)));
+      inspector.style.width = clamped + "px";
+      return clamped;
+    }
+
+    try {
+      const saved = parseInt(localStorage.getItem(WIDTH_KEY), 10);
+      if (saved && !isNaN(saved)) applyWidth(saved);
+    } catch (e) {}
+
+    let isDragging = false;
+    resizer.addEventListener("pointerdown", function (ev) {
+      isDragging = true;
+      resizer.classList.add("dragging");
+      document.body.classList.add("resizing-inspector");
+      resizer.setPointerCapture(ev.pointerId);
+    });
+
+    resizer.addEventListener("pointermove", function (ev) {
+      if (!isDragging) return;
+      const newWidth = window.innerWidth - ev.clientX;
+      applyWidth(newWidth);
+    });
+
+    function stopDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      resizer.classList.remove("dragging");
+      document.body.classList.remove("resizing-inspector");
+      try {
+        localStorage.setItem(WIDTH_KEY, String(parseInt(inspector.style.width, 10) || DEFAULT_WIDTH));
+      } catch (e) {}
+    }
+
+    resizer.addEventListener("pointerup", stopDrag);
+    resizer.addEventListener("pointercancel", stopDrag);
+
+    resizer.addEventListener("dblclick", function () {
+      const w = applyWidth(DEFAULT_WIDTH);
+      try { localStorage.setItem(WIDTH_KEY, String(w)); } catch (e) {}
+    });
+  })();
 
   // View HTML modal
   const htmlModal = document.getElementById("htmlModal");
