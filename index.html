@@ -789,6 +789,14 @@
             </div>
           </div>
 
+          <div class="palette-item" draggable="true" data-add="connector">
+            <div class="palette-icon" style="background:#e0f2fe;color:#0369a1;">&searr;&swarr;</div>
+            <div class="palette-meta">
+              <div class="palette-name">Connector / Arrows</div>
+              <div class="palette-desc">Place custom arrows anywhere</div>
+            </div>
+          </div>
+
           <div class="palette-item" draggable="true" data-add="noteBox">
             <div class="palette-icon" style="background:#dbeafe;color:#1d4ed8;">i</div>
             <div class="palette-meta">
@@ -884,6 +892,7 @@
     stepBox: "Step Box",
     decisionStep: "Decision Step",
     branchTracks: "Branch Tracks",
+    connector: "Connector / Arrows",
     flowRow: "Flowchart Row",
     riskBar: "Risk Pill Bar",
     protocolCols: "Protocol Columns",
@@ -1338,7 +1347,16 @@
         theme: "teal",
         icon: "none",
         text: "What is the pathophysiology?",
-        showDownArrow: true
+        showDownArrow: false
+      },
+      {
+        id: uid(),
+        type: "connector",
+        slots: [
+          { dir: "sw", theme: "blue", label: "" },
+          { dir: "down", theme: "amber", label: "" },
+          { dir: "se", theme: "red", label: "" }
+        ]
       },
       {
         id: uid(),
@@ -1506,6 +1524,15 @@
             body: "- Red flag sign 1\n- Red flag sign 2\n- Red flag sign 3",
             footer: "Urgent medical/surgical review", footerBold: true
           }
+        ]
+      };
+    }
+    if (type === "connector") {
+      return {
+        id: uid(), type: "connector",
+        slots: [
+          { dir: "se", theme: "blue", label: "" },
+          { dir: "sw", theme: "blue", label: "" }
         ]
       };
     }
@@ -1779,6 +1806,39 @@
       );
     }
 
+    if (b.type === "connector") {
+      const glyphMap = {
+        down: "&darr;",
+        se: "&searr;",
+        sw: "&swarr;",
+        right: "&rarr;",
+        left: "&larr;",
+        up: "&uarr;",
+        both: "&varr;",
+        none: "&nbsp;"
+      };
+      const slots = b.slots || [];
+      let slotsHtml = "";
+      slots.forEach(function (sl) {
+        const th = THEMES[sl.theme] || THEMES.slate;
+        const g = glyphMap[sl.dir] || "&darr;";
+        if (sl.dir === "none" && !sl.label) {
+          slotsHtml += '  <div style="flex: 1 1 0; text-align: center;">&nbsp;</div>\n';
+        } else {
+          slotsHtml +=
+            '  <div style="flex: 1 1 0; text-align: center; line-height: 1.15;">\n' +
+            (sl.label ? '    <span style="display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1.5px solid ' + th.primary + '; background: ' + th.tint + '; color: ' + th.dark + '; font-size: 11px; font-weight: 700; margin-right: 4px; vertical-align: middle;">' + esc(sl.label) + '</span>\n' : '') +
+            (sl.dir !== "none" ? '    <span style="font-size: 18px; font-weight: 700; color: ' + th.dark + '; vertical-align: middle;">' + g + '</span>\n' : '') +
+            '  </div>\n';
+        }
+      });
+      return (
+        '<div style="display: flex; align-items: center; justify-content: space-around; gap: 8px; margin: 2px 0 4px 0;">\n' +
+        slotsHtml +
+        '</div>'
+      );
+    }
+
     if (b.type === "noteBox") {
       const th = THEMES[b.theme] || THEMES.blue;
       return (
@@ -1989,6 +2049,10 @@
       if (b.type === "banner" && b.text) sub = b.text.split("\n")[0];
       if ((b.type === "stepBox" || b.type === "decisionStep") && b.title) sub = b.title;
       if (b.type === "branchTracks") sub = "Tracks: " + (b.tracks || []).map(function (t) { return t.label || "Track"; }).join(" / ");
+      if (b.type === "connector") {
+        const sym = { down: "↓", se: "↘", sw: "↙", right: "→", left: "←", up: "↑", both: "↕", none: "·" };
+        sub = "Arrows: " + (b.slots || []).map(function (s) { return (s.label ? s.label + " " : "") + (sym[s.dir] || "↓"); }).join("  ");
+      }
       if (b.type === "protocolCols") sub = "Columns: " + (b.columns || []).map(function (c) { return c.title; }).join(" / ");
       if (b.type === "noteBox" && b.title) sub = b.title;
 
@@ -2591,6 +2655,103 @@
           renderAll();
         });
         panel.appendChild(addTr);
+      }
+    }
+
+    if (block.type === "connector") {
+      const presets = [
+        { name: "Single ↓", slots: [{ dir: "down", theme: "slate", label: "" }] },
+        { name: "Converge ↘ ↙", slots: [{ dir: "se", theme: "blue", label: "" }, { dir: "sw", theme: "blue", label: "" }] },
+        { name: "Split ↙ ↘", slots: [{ dir: "sw", theme: "blue", label: "" }, { dir: "se", theme: "blue", label: "" }] },
+        { name: "3-Way Fan ↙ ↓ ↘", slots: [{ dir: "sw", theme: "blue", label: "" }, { dir: "down", theme: "amber", label: "" }, { dir: "se", theme: "red", label: "" }] },
+        { name: "3 Parallel ↓ ↓ ↓", slots: [{ dir: "down", theme: "blue", label: "" }, { dir: "down", theme: "amber", label: "" }, { dir: "down", theme: "red", label: "" }] },
+        { name: "3 Converge ↘ ↓ ↙", slots: [{ dir: "se", theme: "slate", label: "" }, { dir: "down", theme: "slate", label: "" }, { dir: "sw", theme: "slate", label: "" }] }
+      ];
+
+      const pWrap = document.createElement("div");
+      pWrap.className = "field";
+      const pLbl = document.createElement("label");
+      pLbl.textContent = "Quick Presets";
+      pWrap.appendChild(pLbl);
+      const pGrid = document.createElement("div");
+      pGrid.style.display = "flex";
+      pGrid.style.flexWrap = "wrap";
+      pGrid.style.gap = "5px";
+      presets.forEach(function (pr) {
+        const b = document.createElement("button");
+        b.className = "btn-light";
+        b.textContent = pr.name;
+        b.addEventListener("click", function () {
+          block.slots = JSON.parse(JSON.stringify(pr.slots));
+          renderAll();
+        });
+        pGrid.appendChild(b);
+      });
+      pWrap.appendChild(pGrid);
+      panel.appendChild(pWrap);
+
+      const dirOptions = [
+        { v: "down", t: "↓ Down" },
+        { v: "se", t: "↘ Down-Right" },
+        { v: "sw", t: "↙ Down-Left" },
+        { v: "right", t: "→ Right" },
+        { v: "left", t: "← Left" },
+        { v: "up", t: "↑ Up" },
+        { v: "both", t: "↕ Up-Down" },
+        { v: "none", t: "(Blank spacer)" }
+      ];
+
+      (block.slots || []).forEach(function (sl, sIdx) {
+        const sc = document.createElement("div");
+        sc.className = "subcard";
+        const sh = document.createElement("div");
+        sh.className = "subcard-head";
+        sh.innerHTML = '<span class="subcard-title">Arrow Slot ' + (sIdx + 1) + '</span>';
+        if (block.slots.length > 1) {
+          const rm = document.createElement("button");
+          rm.className = "btn-danger-ghost";
+          rm.textContent = "Remove";
+          rm.addEventListener("click", function () {
+            block.slots.splice(sIdx, 1);
+            renderAll();
+          });
+          sh.appendChild(rm);
+        }
+        sc.appendChild(sh);
+
+        const rr = document.createElement("div");
+        rr.className = "field-row";
+        const dSel = document.createElement("select");
+        dirOptions.forEach(function (opt) {
+          const o = document.createElement("option");
+          o.value = opt.v;
+          o.textContent = opt.t;
+          if (opt.v === sl.dir) o.selected = true;
+          dSel.appendChild(o);
+        });
+        dSel.addEventListener("change", function () {
+          sl.dir = dSel.value;
+          saveState();
+          renderCanvas();
+          renderOutline();
+        });
+        rr.appendChild(makeField("Direction", dSel));
+        rr.appendChild(makeField("Colour", makeThemeSelect(sl.theme, function (v) { sl.theme = v; })));
+        sc.appendChild(rr);
+
+        sc.appendChild(makeField("Optional Label (e.g. Yes / No)", makeTextInput(sl.label, function (v) { sl.label = v; })));
+        panel.appendChild(sc);
+      });
+
+      if ((block.slots || []).length < 4) {
+        const addSl = document.createElement("button");
+        addSl.className = "btn-light";
+        addSl.textContent = "+ Add Arrow Slot";
+        addSl.addEventListener("click", function () {
+          block.slots.push({ dir: "down", theme: "slate", label: "" });
+          renderAll();
+        });
+        panel.appendChild(addSl);
       }
     }
 
