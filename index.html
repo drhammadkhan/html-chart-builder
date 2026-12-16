@@ -1302,6 +1302,7 @@
       {
         id: uid(),
         type: "callouts",
+        showConvergeArrows: true,
         cards: [
           {
             title: "Clinical Triggers:",
@@ -1639,10 +1640,23 @@
           (card.footer ? '    <div style="margin: 0; font-size: 12.5px; ' + (card.footerBold ? 'font-weight: 700; color: #111827;' : 'color: #1f2937;') + '">' + esc(card.footer) + '</div>\n' : '') +
           '  </div>\n';
       });
+      let arrowsHtml = "";
+      if (b.showConvergeArrows) {
+        const firstTh = THEMES[(b.cards && b.cards[0] && b.cards[0].theme) || "blue"] || THEMES.blue;
+        const count = (b.cards || []).length;
+        const glyphs = count === 1 ? ["&darr;"] : (count === 2 ? ["&searr;", "&swarr;"] : ["&searr;", "&darr;", "&swarr;"]);
+        arrowsHtml =
+          '\n  <div style="display: flex; justify-content: space-around; align-items: center; margin: 3px 0 2px 0; font-size: 18px; font-weight: 700; color: ' + firstTh.dark + '; line-height: 1.1;">\n' +
+          glyphs.map(function (g) { return '    <span>' + g + '</span>'; }).join("\n") +
+          '\n  </div>';
+      }
       return (
-        '<div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-bottom: 10px;">\n' +
+        '<div style="margin-bottom: ' + (b.showConvergeArrows ? '4px' : '10px') + ';">\n' +
+        '  <div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px;">\n' +
         cardsHtml +
-        '</div>'
+        '  </div>' +
+        arrowsHtml +
+        '\n</div>'
       );
     }
 
@@ -2260,6 +2274,24 @@
     }
 
     if (block.type === "callouts") {
+      const cbWrap = document.createElement("div");
+      cbWrap.className = "field";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!block.showConvergeArrows;
+      cb.addEventListener("change", function () {
+        block.showConvergeArrows = cb.checked;
+        renderAll();
+      });
+      const cbLbl = document.createElement("label");
+      cbLbl.style.display = "flex";
+      cbLbl.style.alignItems = "center";
+      cbLbl.style.gap = "6px";
+      cbLbl.appendChild(cb);
+      cbLbl.appendChild(document.createTextNode("Show converging arrows (↘ ↙) below cards"));
+      cbWrap.appendChild(cbLbl);
+      panel.appendChild(cbWrap);
+
       (block.cards || []).forEach(function (card, idx) {
         const sc = document.createElement("div");
         sc.className = "subcard";
