@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Chart Builder — Offline Flowchart &amp; Protocol Editor</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  /* Layout */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Topbar */
+  .topbar {
+    height: 54px;
+    background: #0f172a;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    gap: 12px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #d14949 0%, #de8a24 50%, #5a9c50 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .brand-badge {
+    font-size: 11px;
+    color: #94a3b8;
+    background: #1e293b;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .viewport-tabs {
+    display: flex;
+    background: #1e293b;
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .vp-btn {
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .vp-btn:hover { color: #ffffff; }
+  .vp-btn.active {
+    background: #334155;
+    color: #ffffff;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .btn:hover { background: #334155; }
+
+  .btn-primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+
+  .btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+
+  .btn-light {
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .btn-light:hover { background: #f8fafc; }
+
+  .btn-danger-ghost {
+    background: transparent;
+    border: 1px solid #fecaca;
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .btn-danger-ghost:hover { background: #fef2f2; }
+
+  /* Workspace 3 columns */
+  .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Left Palette Sidebar */
+  .sidebar-left {
+    width: 244px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: 14px 12px;
+    gap: 16px;
+  }
+
+  .panel-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 0 0 8px 2px;
+  }
+
+  .palette-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .palette-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: grab;
+    user-select: none;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+
+  .palette-item:hover {
+    border-color: #93c5fd;
+    background: var(--accent-soft);
+  }
+
+  .palette-item:active { cursor: grabbing; }
+
+  .palette-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .palette-meta {
+    min-width: 0;
+  }
+
+  .palette-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .palette-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.25;
+  }
+
+  /* Outline list */
+  .outline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .outline-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 12px;
+    cursor: pointer;
+    background: #ffffff;
+  }
+
+  .outline-item:hover { background: #f8fafc; border-color: var(--border); }
+  .outline-item.selected {
+    background: var(--accent-soft);
+    border-color: #93c5fd;
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+
+  .outline-drag {
+    color: #94a3b8;
+    cursor: grab;
+    font-size: 12px;
+    letter-spacing: -1px;
+  }
+
+  .outline-label {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Center Canvas */
+  .canvas-area {
+    flex: 1;
+    overflow: auto;
+    padding: 24px 20px 60px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background:
+      radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .canvas-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 682px;
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+    transition: max-width 0.2s ease;
+  }
+
+  .canvas-frame {
+    width: 100%;
+    max-width: 682px;
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    padding: 16px;
+    transition: max-width 0.2s ease;
+    min-height: 260px;
+  }
+
+  .canvas-frame.vp-clinibee { max-width: 682px; }
+  .canvas-frame.vp-wide { max-width: 960px; }
+  .canvas-frame.vp-mobile { max-width: 390px; }
+
+  .canvas-meta-bar.vp-clinibee { max-width: 682px; }
+  .canvas-meta-bar.vp-wide { max-width: 960px; }
+  .canvas-meta-bar.vp-mobile { max-width: 390px; }
+
+  /* Interactive Block Wrapper on Canvas */
+  .block-wrapper {
+    position: relative;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 4px;
+    transition: border-color 0.12s, background 0.12s;
+    cursor: pointer;
+  }
+
+  .block-wrapper:hover {
+    border-color: #bfdbfe;
+  }
+
+  .block-wrapper.selected {
+    border-color: #2563eb;
+    background: rgba(37, 99, 235, 0.025);
+  }
+
+  .block-wrapper.drag-over-top {
+    box-shadow: 0 -3px 0 0 #2563eb;
+  }
+
+  .block-wrapper.drag-over-bottom {
+    box-shadow: 0 3px 0 0 #2563eb;
+  }
+
+  .block-toolbar {
+    position: absolute;
+    top: -13px;
+    right: 8px;
+    display: none;
+    align-items: center;
+    gap: 3px;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 2px 5px;
+    border-radius: 6px;
+    font-size: 11px;
+    z-index: 20;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+  }
+
+  .block-wrapper:hover .block-toolbar,
+  .block-wrapper.selected .block-toolbar {
+    display: flex;
+  }
+
+  .block-tool-btn {
+    border: none;
+    background: transparent;
+    color: #e2e8f0;
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .block-tool-btn:hover { background: #334155; color: #ffffff; }
+  .block-tool-btn.del:hover { background: #dc2626; }
+
+  .block-type-pill {
+    font-size: 10px;
+    color: #93c5fd;
+    font-weight: 700;
+    padding: 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    cursor: grab;
+  }
+
+  .drop-end-zone {
+    border: 2px dashed var(--border-strong);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 8px;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+
+  .drop-end-zone.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Right Inspector Sidebar */
+  .sidebar-right {
+    width: 340px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: 14px 14px 40px 14px;
+  }
+
+  .inspector-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 40px 16px;
+    line-height: 1.5;
+  }
+
+  .inspector-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .inspector-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .field {
+    margin-bottom: 11px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+
+  .field input[type="text"],
+  .field select,
+  .field textarea {
+    width: 100%;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: var(--text);
+    background: #ffffff;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .field input[type="text"]:focus,
+  .field select:focus,
+  .field textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+
+  .field textarea {
+    min-height: 82px;
+    resize: vertical;
+    line-height: 1.4;
+  }
+
+  .field-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .field-row > .field { flex: 1; }
+
+  .subcard {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: #f8fafc;
+  }
+
+  .subcard-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .subcard-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+
+  .hint code {
+    background: #e2e8f0;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 10.5px;
+    color: #0f172a;
+  }
+
+  /* Modal for HTML Code Preview */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: #ffffff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 780px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+  }
+
+  .modal-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-body {
+    padding: 14px 16px;
+    overflow: auto;
+    flex: 1;
+  }
+
+  .code-output {
+    width: 100%;
+    height: 420px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 12px;
+    background: #0f172a;
+    color: #e2e8f0;
+    resize: none;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #0f172a;
+    color: #ffffff;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 200;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">H</div>
+      <div class="brand-title">HTML Chart Builder</div>
+      <span class="brand-badge">Offline &middot; Inline-Style HTML</span>
+    </div>
+
+    <div class="viewport-tabs" role="tablist" aria-label="Preview width">
+      <button class="vp-btn active" data-vp="clinibee">Article (~650px)</button>
+      <button class="vp-btn" data-vp="wide">Wide (920px)</button>
+      <button class="vp-btn" data-vp="mobile">Mobile (375px)</button>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn" id="btnLoadStarter" title="Reset to Evelina CHD starter template">Starter</button>
+      <button class="btn" id="btnClear" title="Start with a blank canvas">Blank</button>
+      <button class="btn" id="btnImportJson" title="Open a saved .json chart">Load JSON</button>
+      <input type="file" id="fileJsonInput" accept=".json,application/json" style="display:none;">
+      <button class="btn" id="btnExportJson" title="Save editable chart as .json">Save JSON</button>
+      <button class="btn" id="btnViewHtml" title="Inspect generated HTML">View HTML</button>
+      <button class="btn btn-primary" id="btnCopyHtml">Copy HTML</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar-left">
+      <div>
+        <div class="panel-section-title">Drag or Click to Add</div>
+        <div class="palette-list" id="paletteList">
+          <div class="palette-item" draggable="true" data-add="header">
+            <div class="palette-icon" style="background:#e2e8f0;color:#0f172a;">H</div>
+            <div class="palette-meta">
+              <div class="palette-name">Title Header</div>
+              <div class="palette-desc">Chart title &amp; subtitle</div>
+            </div>
+          </div>
+
+          <div class="palette-item" draggable="true" data-add="flowRow">
+            <div class="palette-icon" style="background:#f3e8ff;color:#7e22ce;">&rarr;</div>
+            <div class="palette-meta">
+              <div class="palette-name">Flowchart Row</div>
+              <div class="palette-desc">Steps + Yes/No branch</div>
+            </div>
+          </div>
+
+          <div class="palette-item" draggable="true" data-add="riskBar">
+            <div class="palette-icon" style="background:#fef3c7;color:#b45309;">3</div>
+            <div class="palette-meta">
+              <div class="palette-name">Risk Pill Bar</div>
+              <div class="palette-desc">RED / AMBER / GREEN strip</div>
+            </div>
+          </div>
+
+          <div class="palette-item" draggable="true" data-add="protocolCols">
+            <div class="palette-icon" style="background:#fee2e2;color:#b91c1c;">|||</div>
+            <div class="palette-meta">
+              <div class="palette-name">Protocol Columns</div>
+              <div class="palette-desc">1&ndash;4 RAG cards w/ footers</div>
+            </div>
+          </div>
+
+          <div class="palette-item" draggable="true" data-add="callouts">
+            <div class="palette-icon" style="background:#dcfce7;color:#15803d;">&#9745;</div>
+            <div class="palette-meta">
+              <div class="palette-name">Callout Cards</div>
+              <div class="palette-desc">Escalate / Stop-feed boxes</div>
+            </div>
+          </div>
+
+          <div class="palette-item" draggable="true" data-add="noteBox">
+            <div class="palette-icon" style="background:#dbeafe;color:#1d4ed8;">i</div>
+            <div class="palette-meta">
+              <div class="palette-name">Text / Note Box</div>
+              <div class="palette-desc">Single themed info box</div>
+            </div>
+          </div>
+
+          <div class="palette-item" draggable="true" data-add="legend">
+            <div class="palette-icon" style="background:#f1f5f9;color:#475569;">Aa</div>
+            <div class="palette-meta">
+              <div class="palette-name">Legend Footer</div>
+              <div class="palette-desc">Abbreviations strip</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-section-title">Chart Outline (Drag to Reorder)</div>
+        <div class="outline-list" id="outlineList"></div>
+      </div>
+    </aside>
+
+    <!-- Center Live Canvas -->
+    <main class="canvas-area">
+      <div class="canvas-meta-bar vp-clinibee" id="canvasMetaBar">
+        <span id="canvasWidthLabel">Preview: Article Column (~650px)</span>
+        <span>Click any block to edit &middot; Drag blocks to reorder</span>
+      </div>
+
+      <div class="canvas-frame vp-clinibee" id="canvasFrame">
+        <div id="canvasBlocks"></div>
+        <div class="drop-end-zone" id="dropEndZone">
+          Drop a block here, or click any item in the left panel to append it
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Inspector -->
+    <aside class="sidebar-right" id="inspector">
+      <div class="inspector-empty">
+        Select any block on the canvas to edit its text, bullets, colours, or columns.
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- View HTML Modal -->
+<div class="modal-backdrop" id="htmlModal">
+  <div class="modal">
+    <div class="modal-head">
+      <strong>Generated HTML (Inline Styles Only)</strong>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-light" id="btnModalCopy">Copy HTML</button>
+        <button class="btn-light" id="btnModalClose">Close</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <textarea class="code-output" id="codeOutput" readonly></textarea>
+      <div class="hint" style="margin-top:8px;">
+        Paste directly into any CMS or rich-text editor via <strong>Code View (&lt;/&gt;)</strong>. No <code>&lt;style&gt;</code> or <code>&lt;svg&gt;</code> tags are used.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "clinibee_chart_builder_v1";
+
+  const THEMES = {
+    red:    { label: "Red",    primary: "#d14949", dark: "#b91c1c", tint: "#fdf1f1", tintBorder: "#f5d0d0", footerBg: "#fffafa" },
+    amber:  { label: "Amber",  primary: "#de8a24", dark: "#b45309", tint: "#fef7ec", tintBorder: "#f7dec0", footerBg: "#fffdf9" },
+    green:  { label: "Green",  primary: "#5a9c50", dark: "#2f6f26", tint: "#f1f8f0", tintBorder: "#d4ebd1", footerBg: "#f9fdf8" },
+    blue:   { label: "Blue",   primary: "#2563eb", dark: "#1d4ed8", tint: "#eff6ff", tintBorder: "#bfdbfe", footerBg: "#f8fbff" },
+    purple: { label: "Purple", primary: "#845ec2", dark: "#6d28d9", tint: "#f5f0fa", tintBorder: "#ddd0ef", footerBg: "#fbf9fe" },
+    slate:  { label: "Slate",  primary: "#475569", dark: "#1e293b", tint: "#f8fafc", tintBorder: "#cbd5e1", footerBg: "#ffffff" }
+  };
+
+  const BLOCK_LABELS = {
+    header: "Title Header",
+    flowRow: "Flowchart Row",
+    riskBar: "Risk Pill Bar",
+    protocolCols: "Protocol Columns",
+    callouts: "Callout Cards",
+    noteBox: "Text / Note Box",
+    legend: "Legend Footer"
+  };
+
+  function uid() {
+    return "b_" + Math.random().toString(36).slice(2, 9);
+  }
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Convert simple text with **bold** and "- bullet" lines into Froala-safe inline HTML
+  function renderRichLines(text, fontSize) {
+    const fs = fontSize || "13px";
+    const rawLines = String(text || "").split(/\r?\n/);
+    let html = "";
+    let inList = false;
+
+    function formatInline(s) {
+      let safe = esc(s);
+      safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      return safe;
+    }
+
+    for (let i = 0; i < rawLines.length; i++) {
+      const line = rawLines[i].trim();
+      if (!line) {
+        if (inList) {
+          html += "</ul>";
+          inList = false;
+        }
+        continue;
+      }
+
+      if (/^[-•*]\s+/.test(line)) {
+        if (!inList) {
+          html += '<ul style="margin: 0 0 7px 0; padding-left: 16px; font-size: ' + fs + ';">';
+          inList = true;
+        }
+        html += '<li style="margin-bottom: 2px;">' + formatInline(line.replace(/^[-•*]\s+/, "")) + "</li>";
+      } else {
+        if (inList) {
+          html += "</ul>";
+          inList = false;
+        }
+        const nextLine = (rawLines[i + 1] || "").trim();
+        const isHeadingBeforeList = /^[-•*]\s+/.test(nextLine);
+        const mb = isHeadingBeforeList ? "3px" : "7px";
+        html += '<div style="margin: 0 0 ' + mb + ' 0; font-size: ' + fs + ';">' + formatInline(line) + "</div>";
+      }
+    }
+    if (inList) html += "</ul>";
+    return html;
+  }
+
+  // Starter template: Evelina CHD Feeding Protocol
+  function createStarterBlocks() {
+    return [
+      {
+        id: uid(),
+        type: "header",
+        title: "Feeding infants with CHD before surgery: risk stratification and feeding protocols",
+        subtitle: "Term neonates admitted to Evelina · combines the risk stratification flowchart and the RED, AMBER and GREEN protocols"
+      },
+      {
+        id: uid(),
+        type: "flowRow",
+        step1Num: "1",
+        step1Text: "Neonate with CHD admitted to Evelina within 48 hours of birth",
+        step2Num: "2",
+        step2Text: "IUGR, preterm (under 37 weeks at birth) or gastrointestinal malformation?",
+        branchLabel: "Yes",
+        outcomeTitle: "Discuss with consultant",
+        outcomeText: "May need a personalised feeding plan",
+        showDownArrow: true,
+        downLabel: "No"
+      },
+      {
+        id: uid(),
+        type: "riskBar",
+        stepNum: "3",
+        prefix: "Assess feeding risk:",
+        items: [
+          { pill: "any RED factor?", theme: "red", after: "RED", connector: "if not," },
+          { pill: "any AMBER factor?", theme: "amber", after: "AMBER", connector: "if not →" }
+        ],
+        finalPill: "GREEN",
+        finalTheme: "green"
+      },
+      {
+        id: uid(),
+        type: "protocolCols",
+        columns: [
+          {
+            title: "RED",
+            theme: "red",
+            weight: 1,
+            topLabel: "ANY OF THESE",
+            topContent: "**Instability**\n- Increasing vasoactive support\n- Ventricular dysfunction\n- Lactate 4 or more\n- Cardiac arrest in the last 24 hours\n**Procedural**\n- Impending septostomy",
+            bodyLabel: "FEEDING PROTOCOL",
+            bodyContent: "**Colostrum as soon as available, within 6 hours**\n**EBM only (MEBM or DEBM)**\n- Mouth care with EBM\n- Trophic feeds with EBM, 15 mL/kg/day maximum\n**Consider parenteral nutrition**\nReview daily with the neonatal consultant and paediatric cardiology team",
+            footer: "Reassess daily: move to AMBER only after discussion with the attending consultant"
+          },
+          {
+            title: "AMBER",
+            theme: "amber",
+            weight: 1.25,
+            topLabel: "NO RED FACTORS, AND ANY OF THESE",
+            topContent: "**Duct-dependent lesions, e.g.**\n- Hypoplastic left heart syndrome\n- Coarctation of the aorta\n- Interrupted aortic arch\n- Critical aortic stenosis\n- Pulmonary atresia with VSD or intact septum\n- Tricuspid atresia\n- Transposition of the great arteries\n**Common arterial trunk**\n**Procedural**\n- Post-septostomy",
+            bodyLabel: "FEEDING PROTOCOL",
+            bodyContent: "**Colostrum as soon as available, within 6 hours; encourage breastfeeding**\n**Start trophic feeds with EBM (MEBM or DEBM) 15 mL/kg/day, as 3-hourly volumes**\n**If tolerated, increase by 15 mL/kg/day every 12 hours**\n- Not tolerated: go back to the last tolerated volume\n- Signs of NEC: stop feeds, urgent medical/surgical review\n**Aim for 150 mL/kg/day, considering growth and fluid status**\n- Consider partial PN to support growth, particularly if IUGR\n- Consider extensively hydrolysed formula after 2 weeks of DEBM\n**Encourage breastfeeding and oral feeding early**",
+            footer: "Reassess daily: move to RED or GREEN as the clinical picture changes"
+          },
+          {
+            title: "GREEN",
+            theme: "green",
+            weight: 0.85,
+            topLabel: "WHO",
+            topContent: "No red or amber factors",
+            bodyLabel: "FEEDING PROTOCOL",
+            bodyContent: "**Colostrum as soon as available, within 6 hours**\n**Feed as per routine unit feeding guidelines**\n**Encourage breastfeeding**",
+            footer: "Reassess daily, based on clinical concern"
+          }
+        ]
+      },
+      {
+        id: uid(),
+        type: "callouts",
+        cards: [
+          {
+            title: "Review the risk group every day",
+            theme: "purple",
+            filled: true,
+            badges: [
+              { label: "ESCALATE", theme: "red", text: "Increasing respiratory support may mean pulmonary overcirculation and systemic steal, particularly in single ventricle lesions and common arterial trunk: move to RED." },
+              { label: "DE-ESCALATE", theme: "green", text: "Clinical progress, recovery from procedures, stabilising haemodynamics and better feed tolerance." }
+            ],
+            body: "",
+            footer: "Feed volumes may need to change as haemodynamics change.",
+            footerBold: false
+          },
+          {
+            title: "Assess tolerance with every feed. Consider NEC and STOP FEEDS if:",
+            theme: "red",
+            filled: false,
+            badges: [],
+            body: "- Bloody stools or PR bleeding\n- Bilious aspirates or vomiting\n- Blood in aspirates or vomit\n- Abdominal distension or discolouration\n- X-ray evidence of NEC\n- Haemodynamic instability",
+            footer: "Any of these: urgent medical/surgical review",
+            footerBold: true
+          }
+        ]
+      },
+      {
+        id: uid(),
+        type: "legend",
+        text: "EBM expressed breast milk · MEBM maternal EBM · DEBM donor EBM · PN parenteral nutrition · IUGR intrauterine growth restriction · NEC necrotising enterocolitis"
+      }
+    ];
+  }
+
+  function createDefaultBlock(type) {
+    if (type === "header") {
+      return { id: uid(), type: "header", title: "Clinical Guideline Title", subtitle: "Target patient group · summary subtitle" };
+    }
+    if (type === "flowRow") {
+      return {
+        id: uid(), type: "flowRow",
+        step1Num: "1", step1Text: "Initial presentation or admission criteria",
+        step2Num: "2", step2Text: "Any exclusion or high-risk criteria?",
+        branchLabel: "Yes", outcomeTitle: "Senior review", outcomeText: "Consider personalised management plan",
+        showDownArrow: true, downLabel: "No"
+      };
+    }
+    if (type === "riskBar") {
+      return {
+        id: uid(), type: "riskBar",
+        stepNum: "3", prefix: "Assess risk:",
+        items: [
+          { pill: "any RED factor?", theme: "red", after: "RED", connector: "if not," },
+          { pill: "any AMBER factor?", theme: "amber", after: "AMBER", connector: "if not →" }
+        ],
+        finalPill: "GREEN", finalTheme: "green"
+      };
+    }
+    if (type === "protocolCols") {
+      return {
+        id: uid(), type: "protocolCols",
+        columns: [
+          { title: "RED", theme: "red", weight: 1, topLabel: "CRITERIA", topContent: "- High-risk feature 1\n- High-risk feature 2", bodyLabel: "MANAGEMENT", bodyContent: "**Immediate action**\n- Step 1\n- Step 2", footer: "Review daily with consultant" },
+          { title: "AMBER", theme: "amber", weight: 1, topLabel: "CRITERIA", topContent: "- Moderate-risk feature", bodyLabel: "MANAGEMENT", bodyContent: "**Standard escalation**\n- Step 1\n- Step 2", footer: "Reassess daily" },
+          { title: "GREEN", theme: "green", weight: 1, topLabel: "CRITERIA", topContent: "No red or amber features", bodyLabel: "MANAGEMENT", bodyContent: "**Routine care**\n- Standard unit guideline", footer: "Reassess if clinical concern" }
+        ]
+      };
+    }
+    if (type === "callouts") {
+      return {
+        id: uid(), type: "callouts",
+        cards: [
+          {
+            title: "Escalation & De-escalation",
+            theme: "purple", filled: true,
+            badges: [
+              { label: "ESCALATE", theme: "red", text: "Clinical deterioration or increasing support." },
+              { label: "DE-ESCALATE", theme: "green", text: "Sustained stability and clinical improvement." }
+            ],
+            body: "", footer: "", footerBold: false
+          },
+          {
+            title: "Red Flags — STOP and Escalate if:",
+            theme: "red", filled: false, badges: [],
+            body: "- Red flag sign 1\n- Red flag sign 2\n- Red flag sign 3",
+            footer: "Urgent medical/surgical review", footerBold: true
+          }
+        ]
+      };
+    }
+    if (type === "noteBox") {
+      return {
+        id: uid(), type: "noteBox",
+        title: "Clinical Note",
+        theme: "blue",
+        body: "**Key point**\n- Supporting detail 1\n- Supporting detail 2"
+      };
+    }
+    return {
+      id: uid(), type: "legend",
+      text: "ABBR abbreviation definition · ABBR2 second definition"
+    };
+  }
+
+  // Render a single block to Froala-safe inline HTML
+  function renderBlockHtml(b) {
+    if (b.type === "header") {
+      return (
+        '<div style="margin-bottom: 12px;">\n' +
+        '  <div style="margin: 0 0 4px 0; font-size: 19px; line-height: 1.25; color: #111827; font-weight: 700;">' + esc(b.title) + '</div>\n' +
+        (b.subtitle ? '  <div style="margin: 0; font-size: 12px; color: #4b5563;">' + esc(b.subtitle) + '</div>\n' : '') +
+        '</div>'
+      );
+    }
+
+    if (b.type === "flowRow") {
+      return (
+        '<div style="margin-bottom: ' + (b.showDownArrow ? '4px' : '12px') + ';">\n' +
+        '  <div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin-bottom: 4px;">\n' +
+        '    <div style="flex: 1 1 140px; background: #f5f0fa; border: 1.5px solid #9b7bb8; border-radius: 9px; padding: 10px 11px; display: flex; align-items: center; gap: 8px; box-sizing: border-box;">\n' +
+        '      <span style="flex: 0 0 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #845ec2; color: #ffffff; font-weight: 700; font-size: 12px;">' + esc(b.step1Num) + '</span>\n' +
+        '      <div style="font-weight: 600; font-size: 12.5px; color: #1f2937;">' + esc(b.step1Text) + '</div>\n' +
+        '    </div>\n' +
+        '    <div style="display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #4b5563;">&rarr;</div>\n' +
+        '    <div style="flex: 1.25 1 170px; background: #ffffff; border: 1.5px solid #845ec2; border-radius: 9px; padding: 10px 11px; display: flex; align-items: center; gap: 8px; box-sizing: border-box;">\n' +
+        '      <span style="flex: 0 0 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #845ec2; color: #ffffff; font-weight: 700; font-size: 12px;">' + esc(b.step2Num) + '</span>\n' +
+        '      <div style="font-weight: 600; font-size: 12.5px; color: #1f2937;">' + esc(b.step2Text) + '</div>\n' +
+        '    </div>\n' +
+        '    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center;">\n' +
+        '      <span style="font-size: 11px; font-weight: 700; color: #2563eb;">' + esc(b.branchLabel) + '</span>\n' +
+        '      <span style="font-size: 16px; line-height: 1; font-weight: 700; color: #4b5563;">&rarr;</span>\n' +
+        '    </div>\n' +
+        '    <div style="flex: 1 1 140px; background: #eff6ff; border: 1.5px solid #60a5fa; border-radius: 9px; padding: 10px 11px; box-sizing: border-box;">\n' +
+        '      <div style="font-weight: 700; font-size: 12.5px; color: #1d4ed8; margin-bottom: 2px;">' + esc(b.outcomeTitle) + '</div>\n' +
+        '      <div style="font-size: 12px; color: #1f2937;">' + esc(b.outcomeText) + '</div>\n' +
+        '    </div>\n' +
+        '  </div>\n' +
+        (b.showDownArrow
+          ? '  <div style="text-align: center; margin: 2px 0 4px 0; line-height: 1.1;">\n' +
+            '    <span style="font-size: 11px; font-weight: 700; color: #6d28d9; display: block;">' + esc(b.downLabel) + '</span>\n' +
+            '    <span style="font-size: 15px; font-weight: 700; color: #4b5563;">&darr;</span>\n' +
+            '  </div>\n'
+          : '') +
+        '</div>'
+      );
+    }
+
+    if (b.type === "riskBar") {
+      let pills = "";
+      (b.items || []).forEach(function (it) {
+        const th = THEMES[it.theme] || THEMES.red;
+        pills +=
+          '  <span style="background: ' + th.primary + '; color: #ffffff; font-weight: 700; font-size: 11.5px; padding: 2px 8px; border-radius: 5px; white-space: nowrap;">' + esc(it.pill) + '</span>\n' +
+          '  <span style="font-size: 12px; color: #111827; white-space: nowrap;">&rarr; <strong>' + esc(it.after) + '</strong> <span style="color: #4b5563;">' + esc(it.connector) + '</span></span>\n';
+      });
+      const finalTh = THEMES[b.finalTheme] || THEMES.green;
+      return (
+        '<div style="background: #ffffff; border: 1.5px solid #9ca3af; border-radius: 9px; padding: 8px 12px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; box-sizing: border-box;">\n' +
+        (b.stepNum ? '  <span style="flex: 0 0 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #845ec2; color: #ffffff; font-weight: 700; font-size: 12px;">' + esc(b.stepNum) + '</span>\n' : '') +
+        '  <strong style="font-size: 12.5px; color: #111827;">' + esc(b.prefix) + '</strong>\n' +
+        pills +
+        (b.finalPill ? '  <span style="background: ' + finalTh.primary + '; color: #ffffff; font-weight: 700; font-size: 11.5px; padding: 2px 8px; border-radius: 5px; white-space: nowrap;">' + esc(b.finalPill) + '</span>\n' : '') +
+        '</div>'
+      );
+    }
+
+    if (b.type === "protocolCols") {
+      const cols = b.columns || [];
+      let colsHtml = "";
+      cols.forEach(function (c) {
+        const th = THEMES[c.theme] || THEMES.slate;
+        const w = Number(c.weight) || 1;
+        const basis = cols.length <= 2 ? "240px" : (w > 1.1 ? "195px" : (w < 0.95 ? "135px" : "165px"));
+        colsHtml +=
+          '  <div style="flex: ' + w + ' 1 ' + basis + '; border: 1.5px solid ' + th.primary + '; border-radius: 9px; overflow: hidden; display: flex; flex-direction: column; background: #ffffff; box-sizing: border-box;">\n' +
+          '    <div style="background: ' + th.primary + '; color: #ffffff; padding: 8px 12px; font-size: 16px; font-weight: 700; letter-spacing: 0.3px;">' + esc(c.title) + '</div>\n' +
+          ((c.topLabel || c.topContent)
+            ? '    <div style="background: ' + th.tint + '; padding: 10px 12px; border-bottom: 1px solid ' + th.tintBorder + ';">\n' +
+              (c.topLabel ? '      <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; color: #4b5563; margin-bottom: 5px; text-transform: uppercase;">' + esc(c.topLabel) + '</div>\n' : '') +
+              '      ' + renderRichLines(c.topContent, "13px") + '\n' +
+              '    </div>\n'
+            : '') +
+          '    <div style="padding: 10px 12px; flex: 1 1 auto;">\n' +
+          (c.bodyLabel ? '      <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; color: #4b5563; margin-bottom: 6px; text-transform: uppercase;">' + esc(c.bodyLabel) + '</div>\n' : '') +
+          '      ' + renderRichLines(c.bodyContent, "13px") + '\n' +
+          '    </div>\n' +
+          (c.footer
+            ? '    <div style="margin-top: auto; padding: 9px 12px; border-top: 1.5px dashed ' + th.primary + '; font-size: 12px; font-weight: 700; color: ' + th.dark + '; background: ' + th.footerBg + ';">' + esc(c.footer) + '</div>\n'
+            : '') +
+          '  </div>\n';
+      });
+      return (
+        '<div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-bottom: 12px;">\n' +
+        colsHtml +
+        '</div>'
+      );
+    }
+
+    if (b.type === "callouts") {
+      let cardsHtml = "";
+      (b.cards || []).forEach(function (card) {
+        const th = THEMES[card.theme] || THEMES.purple;
+        const bg = card.filled ? th.tint : "#ffffff";
+        const titleColor = card.filled ? "#111827" : th.dark;
+        let badgesHtml = "";
+        (card.badges || []).forEach(function (bgItem) {
+          const bth = THEMES[bgItem.theme] || THEMES.red;
+          badgesHtml +=
+            '    <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;">\n' +
+            '      <span style="flex: 0 0 92px; box-sizing: border-box; text-align: center; background: ' + bth.primary + '; color: #ffffff; font-size: 10.5px; font-weight: 700; padding: 3px 6px; border-radius: 5px; letter-spacing: 0.2px; white-space: nowrap;">' + esc(bgItem.label) + '</span>\n' +
+            '      <div style="font-size: 12.5px;">' + esc(bgItem.text) + '</div>\n' +
+            '    </div>\n';
+        });
+        cardsHtml +=
+          '  <div style="flex: 1 1 250px; background: ' + bg + '; border: 1.5px solid ' + th.primary + '; border-radius: 9px; padding: 12px 14px; box-sizing: border-box;">\n' +
+          (card.title ? '    <div style="font-size: 14px; font-weight: 700; color: ' + titleColor + '; margin-bottom: 8px;">' + esc(card.title) + '</div>\n' : '') +
+          badgesHtml +
+          (card.body ? '    ' + renderRichLines(card.body, "12.5px") + '\n' : '') +
+          (card.footer ? '    <div style="margin: 0; font-size: 12.5px; ' + (card.footerBold ? 'font-weight: 700; color: #111827;' : 'color: #1f2937;') + '">' + esc(card.footer) + '</div>\n' : '') +
+          '  </div>\n';
+      });
+      return (
+        '<div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-bottom: 10px;">\n' +
+        cardsHtml +
+        '</div>'
+      );
+    }
+
+    if (b.type === "noteBox") {
+      const th = THEMES[b.theme] || THEMES.blue;
+      return (
+        '<div style="background: ' + th.tint + '; border: 1.5px solid ' + th.primary + '; border-radius: 9px; padding: 12px 14px; margin-bottom: 10px; box-sizing: border-box;">\n' +
+        (b.title ? '  <div style="font-size: 14px; font-weight: 700; color: ' + th.dark + '; margin-bottom: 6px;">' + esc(b.title) + '</div>\n' : '') +
+        '  ' + renderRichLines(b.body, "13px") + '\n' +
+        '</div>'
+      );
+    }
+
+    if (b.type === "legend") {
+      return '<div style="margin: 0; font-size: 11px; color: #6b7280;">' + esc(b.text) + '</div>';
+    }
+
+    return "";
+  }
+
+  function exportFullHtml(blocks) {
+    const inner = blocks.map(renderBlockHtml).join("\n\n");
+    return (
+      '<div style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color: #1f2937; max-width: 960px; margin: 16px auto; line-height: 1.42; font-size: 13px; box-sizing: border-box;">\n\n' +
+      inner +
+      '\n\n</div>'
+    );
+  }
+
+  // App State
+  let state = {
+    blocks: [],
+    selectedId: null,
+    viewport: "clinibee"
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.blocks = parsed;
+          state.selectedId = parsed[0].id;
+          return;
+        }
+      }
+    } catch (e) {}
+    state.blocks = createStarterBlocks();
+    state.selectedId = state.blocks[0].id;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.blocks));
+    } catch (e) {}
+  }
+
+  // Toast helper
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove("show");
+    }, 2200);
+  }
+
+  // Drag state
+  let dragInfo = null; // { kind: 'palette'|'block', type?, id? }
+
+  function renderAll() {
+    saveState();
+    renderCanvas();
+    renderOutline();
+    renderInspector();
+  }
+
+  function renderCanvas() {
+    const container = document.getElementById("canvasBlocks");
+    container.innerHTML = "";
+
+    const baseStyle = "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2937; line-height: 1.42; font-size: 13px;";
+
+    state.blocks.forEach(function (b, idx) {
+      const wrap = document.createElement("div");
+      wrap.className = "block-wrapper" + (b.id === state.selectedId ? " selected" : "");
+      wrap.dataset.id = b.id;
+      wrap.draggable = true;
+
+      const toolbar = document.createElement("div");
+      toolbar.className = "block-toolbar";
+      toolbar.innerHTML =
+        '<span class="block-type-pill" title="Drag to reorder">&#8942;&#8942; ' + esc(BLOCK_LABELS[b.type] || b.type) + '</span>' +
+        '<button class="block-tool-btn" data-act="up" title="Move up">&uarr;</button>' +
+        '<button class="block-tool-btn" data-act="down" title="Move down">&darr;</button>' +
+        '<button class="block-tool-btn" data-act="dup" title="Duplicate">Copy</button>' +
+        '<button class="block-tool-btn del" data-act="del" title="Delete">&times;</button>';
+
+      toolbar.addEventListener("click", function (ev) {
+        const btn = ev.target.closest("button");
+        if (!btn) return;
+        ev.stopPropagation();
+        const act = btn.dataset.act;
+        if (act === "up" && idx > 0) {
+          const tmp = state.blocks[idx - 1];
+          state.blocks[idx - 1] = state.blocks[idx];
+          state.blocks[idx] = tmp;
+          renderAll();
+        } else if (act === "down" && idx < state.blocks.length - 1) {
+          const tmp = state.blocks[idx + 1];
+          state.blocks[idx + 1] = state.blocks[idx];
+          state.blocks[idx] = tmp;
+          renderAll();
+        } else if (act === "dup") {
+          const copy = JSON.parse(JSON.stringify(b));
+          copy.id = uid();
+          state.blocks.splice(idx + 1, 0, copy);
+          state.selectedId = copy.id;
+          renderAll();
+        } else if (act === "del") {
+          state.blocks.splice(idx, 1);
+          if (state.selectedId === b.id) {
+            state.selectedId = state.blocks[Math.max(0, idx - 1)] ? state.blocks[Math.max(0, idx - 1)].id : null;
+          }
+          renderAll();
+        }
+      });
+
+      const content = document.createElement("div");
+      content.setAttribute("style", baseStyle);
+      content.innerHTML = renderBlockHtml(b);
+
+      wrap.appendChild(toolbar);
+      wrap.appendChild(content);
+
+      wrap.addEventListener("click", function () {
+        if (state.selectedId !== b.id) {
+          state.selectedId = b.id;
+          renderAll();
+        }
+      });
+
+      // Drag-and-drop reordering on canvas
+      wrap.addEventListener("dragstart", function (ev) {
+        dragInfo = { kind: "block", id: b.id };
+        ev.dataTransfer.effectAllowed = "move";
+        ev.dataTransfer.setData("text/plain", b.id);
+      });
+
+      wrap.addEventListener("dragover", function (ev) {
+        ev.preventDefault();
+        const rect = wrap.getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        wrap.classList.remove("drag-over-top", "drag-over-bottom");
+        wrap.classList.add(ev.clientY < mid ? "drag-over-top" : "drag-over-bottom");
+      });
+
+      wrap.addEventListener("dragleave", function () {
+        wrap.classList.remove("drag-over-top", "drag-over-bottom");
+      });
+
+      wrap.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        const rect = wrap.getBoundingClientRect();
+        const before = ev.clientY < rect.top + rect.height / 2;
+        wrap.classList.remove("drag-over-top", "drag-over-bottom");
+        handleDropAt(b.id, before);
+      });
+
+      container.appendChild(wrap);
+    });
+  }
+
+  function handleDropAt(targetId, insertBefore) {
+    if (!dragInfo) return;
+    const targetIdx = state.blocks.findIndex(function (x) { return x.id === targetId; });
+    if (targetIdx === -1) return;
+
+    if (dragInfo.kind === "palette") {
+      const nb = createDefaultBlock(dragInfo.type);
+      const pos = insertBefore ? targetIdx : targetIdx + 1;
+      state.blocks.splice(pos, 0, nb);
+      state.selectedId = nb.id;
+      dragInfo = null;
+      renderAll();
+    } else if (dragInfo.kind === "block" && dragInfo.id !== targetId) {
+      const fromIdx = state.blocks.findIndex(function (x) { return x.id === dragInfo.id; });
+      if (fromIdx === -1) return;
+      const moved = state.blocks.splice(fromIdx, 1)[0];
+      let newTargetIdx = state.blocks.findIndex(function (x) { return x.id === targetId; });
+      if (!insertBefore) newTargetIdx += 1;
+      state.blocks.splice(newTargetIdx, 0, moved);
+      state.selectedId = moved.id;
+      dragInfo = null;
+      renderAll();
+    }
+  }
+
+  function renderOutline() {
+    const list = document.getElementById("outlineList");
+    list.innerHTML = "";
+    state.blocks.forEach(function (b) {
+      const row = document.createElement("div");
+      row.className = "outline-item" + (b.id === state.selectedId ? " selected" : "");
+      row.draggable = true;
+      let sub = BLOCK_LABELS[b.type] || b.type;
+      if (b.type === "header" && b.title) sub = b.title;
+      if (b.type === "protocolCols") sub = "Columns: " + (b.columns || []).map(function (c) { return c.title; }).join(" / ");
+      if (b.type === "noteBox" && b.title) sub = b.title;
+
+      row.innerHTML = '<span class="outline-drag">&#8942;&#8942;</span><span class="outline-label">' + esc(sub) + '</span>';
+      row.addEventListener("click", function () {
+        state.selectedId = b.id;
+        renderAll();
+      });
+      row.addEventListener("dragstart", function (ev) {
+        dragInfo = { kind: "block", id: b.id };
+        ev.dataTransfer.effectAllowed = "move";
+      });
+      row.addEventListener("dragover", function (ev) { ev.preventDefault(); });
+      row.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        handleDropAt(b.id, true);
+      });
+      list.appendChild(row);
+    });
+  }
+
+  // Inspector helpers
+  function makeField(labelText, inputEl, hintHtml) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const lbl = document.createElement("label");
+    lbl.textContent = labelText;
+    wrap.appendChild(lbl);
+    wrap.appendChild(inputEl);
+    if (hintHtml) {
+      const h = document.createElement("div");
+      h.className = "hint";
+      h.innerHTML = hintHtml;
+      wrap.appendChild(h);
+    }
+    return wrap;
+  }
+
+  function makeTextInput(val, onChange) {
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.value = val || "";
+    inp.addEventListener("input", function () {
+      onChange(inp.value);
+      saveState();
+      renderCanvas();
+      renderOutline();
+    });
+    return inp;
+  }
+
+  function makeTextarea(val, onChange, rows) {
+    const ta = document.createElement("textarea");
+    ta.value = val || "";
+    if (rows) ta.rows = rows;
+    ta.addEventListener("input", function () {
+      onChange(ta.value);
+      saveState();
+      renderCanvas();
+    });
+    return ta;
+  }
+
+  function makeThemeSelect(val, onChange) {
+    const sel = document.createElement("select");
+    Object.keys(THEMES).forEach(function (k) {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = THEMES[k].label;
+      if (k === val) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", function () {
+      onChange(sel.value);
+      saveState();
+      renderCanvas();
+    });
+    return sel;
+  }
+
+  const RICH_HINT = "Use <code>**bold**</code> and start lines with <code>- </code> for bullets.";
+
+  function renderInspector() {
+    const panel = document.getElementById("inspector");
+    const block = state.blocks.find(function (x) { return x.id === state.selectedId; });
+    panel.innerHTML = "";
+
+    if (!block) {
+      panel.innerHTML = '<div class="inspector-empty">Select any block on the canvas to edit its text, bullets, colours, or columns.</div>';
+      return;
+    }
+
+    const head = document.createElement("div");
+    head.className = "inspector-header";
+    head.innerHTML = '<div class="inspector-title">Edit ' + esc(BLOCK_LABELS[block.type] || block.type) + '</div>';
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn-danger-ghost";
+    delBtn.textContent = "Delete Block";
+    delBtn.addEventListener("click", function () {
+      const idx = state.blocks.findIndex(function (x) { return x.id === block.id; });
+      if (idx !== -1) {
+        state.blocks.splice(idx, 1);
+        state.selectedId = state.blocks[Math.max(0, idx - 1)] ? state.blocks[Math.max(0, idx - 1)].id : null;
+        renderAll();
+      }
+    });
+    head.appendChild(delBtn);
+    panel.appendChild(head);
+
+    if (block.type === "header") {
+      panel.appendChild(makeField("Title", makeTextInput(block.title, function (v) { block.title = v; })));
+      panel.appendChild(makeField("Subtitle", makeTextInput(block.subtitle, function (v) { block.subtitle = v; })));
+    }
+
+    if (block.type === "flowRow") {
+      const row1 = document.createElement("div");
+      row1.className = "field-row";
+      row1.appendChild(makeField("Step 1 #", makeTextInput(block.step1Num, function (v) { block.step1Num = v; })));
+      row1.appendChild(makeField("Step 2 #", makeTextInput(block.step2Num, function (v) { block.step2Num = v; })));
+      panel.appendChild(row1);
+
+      panel.appendChild(makeField("Step 1 Text", makeTextarea(block.step1Text, function (v) { block.step1Text = v; }, 2)));
+      panel.appendChild(makeField("Step 2 Decision Question", makeTextarea(block.step2Text, function (v) { block.step2Text = v; }, 2)));
+      panel.appendChild(makeField("Right Branch Label", makeTextInput(block.branchLabel, function (v) { block.branchLabel = v; })));
+      panel.appendChild(makeField("Branch Box Title", makeTextInput(block.outcomeTitle, function (v) { block.outcomeTitle = v; })));
+      panel.appendChild(makeField("Branch Box Text", makeTextInput(block.outcomeText, function (v) { block.outcomeText = v; })));
+
+      const cbWrap = document.createElement("div");
+      cbWrap.className = "field";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!block.showDownArrow;
+      cb.addEventListener("change", function () {
+        block.showDownArrow = cb.checked;
+        renderAll();
+      });
+      const cbLbl = document.createElement("label");
+      cbLbl.style.display = "flex";
+      cbLbl.style.alignItems = "center";
+      cbLbl.style.gap = "6px";
+      cbLbl.appendChild(cb);
+      cbLbl.appendChild(document.createTextNode("Show downward arrow below row"));
+      cbWrap.appendChild(cbLbl);
+      panel.appendChild(cbWrap);
+
+      if (block.showDownArrow) {
+        panel.appendChild(makeField("Down Arrow Label", makeTextInput(block.downLabel, function (v) { block.downLabel = v; })));
+      }
+    }
+
+    if (block.type === "riskBar") {
+      const r = document.createElement("div");
+      r.className = "field-row";
+      r.appendChild(makeField("Step #", makeTextInput(block.stepNum, function (v) { block.stepNum = v; })));
+      r.appendChild(makeField("Prefix Text", makeTextInput(block.prefix, function (v) { block.prefix = v; })));
+      panel.appendChild(r);
+
+      (block.items || []).forEach(function (it, idx) {
+        const sc = document.createElement("div");
+        sc.className = "subcard";
+        const sh = document.createElement("div");
+        sh.className = "subcard-head";
+        sh.innerHTML = '<span class="subcard-title">Condition ' + (idx + 1) + '</span>';
+        const rm = document.createElement("button");
+        rm.className = "btn-danger-ghost";
+        rm.textContent = "Remove";
+        rm.addEventListener("click", function () {
+          block.items.splice(idx, 1);
+          renderAll();
+        });
+        sh.appendChild(rm);
+        sc.appendChild(sh);
+
+        const rr = document.createElement("div");
+        rr.className = "field-row";
+        rr.appendChild(makeField("Pill Text", makeTextInput(it.pill, function (v) { it.pill = v; })));
+        rr.appendChild(makeField("Colour", makeThemeSelect(it.theme, function (v) { it.theme = v; })));
+        sc.appendChild(rr);
+
+        const rr2 = document.createElement("div");
+        rr2.className = "field-row";
+        rr2.appendChild(makeField("Result Label", makeTextInput(it.after, function (v) { it.after = v; })));
+        rr2.appendChild(makeField("Connector", makeTextInput(it.connector, function (v) { it.connector = v; })));
+        sc.appendChild(rr2);
+        panel.appendChild(sc);
+      });
+
+      const addCond = document.createElement("button");
+      addCond.className = "btn-light";
+      addCond.textContent = "+ Add Condition Pill";
+      addCond.style.marginBottom = "12px";
+      addCond.addEventListener("click", function () {
+        block.items.push({ pill: "new factor?", theme: "blue", after: "BLUE", connector: "if not →" });
+        renderAll();
+      });
+      panel.appendChild(addCond);
+
+      const fr = document.createElement("div");
+      fr.className = "field-row";
+      fr.appendChild(makeField("Final Pill", makeTextInput(block.finalPill, function (v) { block.finalPill = v; })));
+      fr.appendChild(makeField("Final Colour", makeThemeSelect(block.finalTheme, function (v) { block.finalTheme = v; })));
+      panel.appendChild(fr);
+    }
+
+    if (block.type === "protocolCols") {
+      (block.columns || []).forEach(function (col, idx) {
+        const sc = document.createElement("div");
+        sc.className = "subcard";
+        const sh = document.createElement("div");
+        sh.className = "subcard-head";
+        sh.innerHTML = '<span class="subcard-title">Column ' + (idx + 1) + ': ' + esc(col.title) + '</span>';
+
+        const acts = document.createElement("div");
+        acts.style.display = "flex";
+        acts.style.gap = "4px";
+        if (idx > 0) {
+          const leftBtn = document.createElement("button");
+          leftBtn.className = "btn-light";
+          leftBtn.textContent = "←";
+          leftBtn.addEventListener("click", function () {
+            const t = block.columns[idx - 1];
+            block.columns[idx - 1] = block.columns[idx];
+            block.columns[idx] = t;
+            renderAll();
+          });
+          acts.appendChild(leftBtn);
+        }
+        if (idx < block.columns.length - 1) {
+          const rightBtn = document.createElement("button");
+          rightBtn.className = "btn-light";
+          rightBtn.textContent = "→";
+          rightBtn.addEventListener("click", function () {
+            const t = block.columns[idx + 1];
+            block.columns[idx + 1] = block.columns[idx];
+            block.columns[idx] = t;
+            renderAll();
+          });
+          acts.appendChild(rightBtn);
+        }
+        if (block.columns.length > 1) {
+          const rm = document.createElement("button");
+          rm.className = "btn-danger-ghost";
+          rm.textContent = "×";
+          rm.addEventListener("click", function () {
+            block.columns.splice(idx, 1);
+            renderAll();
+          });
+          acts.appendChild(rm);
+        }
+        sh.appendChild(acts);
+        sc.appendChild(sh);
+
+        const rr = document.createElement("div");
+        rr.className = "field-row";
+        rr.appendChild(makeField("Header", makeTextInput(col.title, function (v) { col.title = v; })));
+        rr.appendChild(makeField("Colour", makeThemeSelect(col.theme, function (v) { col.theme = v; })));
+        sc.appendChild(rr);
+
+        sc.appendChild(makeField("Top Section Label", makeTextInput(col.topLabel, function (v) { col.topLabel = v; })));
+        sc.appendChild(makeField("Criteria / Top Content", makeTextarea(col.topContent, function (v) { col.topContent = v; }, 4), RICH_HINT));
+        sc.appendChild(makeField("Body Section Label", makeTextInput(col.bodyLabel, function (v) { col.bodyLabel = v; })));
+        sc.appendChild(makeField("Protocol / Body Content", makeTextarea(col.bodyContent, function (v) { col.bodyContent = v; }, 5), RICH_HINT));
+        sc.appendChild(makeField("Dashed Footer Text", makeTextInput(col.footer, function (v) { col.footer = v; })));
+
+        panel.appendChild(sc);
+      });
+
+      if (block.columns.length < 4) {
+        const addCol = document.createElement("button");
+        addCol.className = "btn-light";
+        addCol.textContent = "+ Add Protocol Column";
+        addCol.addEventListener("click", function () {
+          block.columns.push({
+            title: "NEW", theme: "blue", weight: 1,
+            topLabel: "CRITERIA", topContent: "- Criteria item",
+            bodyLabel: "PROTOCOL", bodyContent: "**Action**\n- Step 1",
+            footer: "Reassess daily"
+          });
+          renderAll();
+        });
+        panel.appendChild(addCol);
+      }
+    }
+
+    if (block.type === "callouts") {
+      (block.cards || []).forEach(function (card, idx) {
+        const sc = document.createElement("div");
+        sc.className = "subcard";
+        const sh = document.createElement("div");
+        sh.className = "subcard-head";
+        sh.innerHTML = '<span class="subcard-title">Card ' + (idx + 1) + '</span>';
+        if (block.cards.length > 1) {
+          const rm = document.createElement("button");
+          rm.className = "btn-danger-ghost";
+          rm.textContent = "Remove";
+          rm.addEventListener("click", function () {
+            block.cards.splice(idx, 1);
+            renderAll();
+          });
+          sh.appendChild(rm);
+        }
+        sc.appendChild(sh);
+
+        sc.appendChild(makeField("Card Title", makeTextInput(card.title, function (v) { card.title = v; })));
+        const rr = document.createElement("div");
+        rr.className = "field-row";
+        rr.appendChild(makeField("Colour", makeThemeSelect(card.theme, function (v) { card.theme = v; })));
+        const styleSel = document.createElement("select");
+        styleSel.innerHTML = '<option value="tint">Tinted Background</option><option value="white">White Background</option>';
+        styleSel.value = card.filled ? "tint" : "white";
+        styleSel.addEventListener("change", function () {
+          card.filled = styleSel.value === "tint";
+          saveState();
+          renderCanvas();
+        });
+        rr.appendChild(makeField("Style", styleSel));
+        sc.appendChild(rr);
+
+        (card.badges || []).forEach(function (bgItem, bIdx) {
+          const br = document.createElement("div");
+          br.style.borderTop = "1px dashed #cbd5e1";
+          br.style.paddingTop = "8px";
+          br.style.marginTop = "6px";
+          const brTop = document.createElement("div");
+          brTop.className = "field-row";
+          brTop.appendChild(makeField("Badge Label", makeTextInput(bgItem.label, function (v) { bgItem.label = v; })));
+          brTop.appendChild(makeField("Badge Colour", makeThemeSelect(bgItem.theme, function (v) { bgItem.theme = v; })));
+          br.appendChild(brTop);
+          br.appendChild(makeField("Badge Description", makeTextarea(bgItem.text, function (v) { bgItem.text = v; }, 2)));
+          const rmB = document.createElement("button");
+          rmB.className = "btn-danger-ghost";
+          rmB.textContent = "Remove Badge";
+          rmB.style.marginBottom = "6px";
+          rmB.addEventListener("click", function () {
+            card.badges.splice(bIdx, 1);
+            renderAll();
+          });
+          br.appendChild(rmB);
+          sc.appendChild(br);
+        });
+
+        const addB = document.createElement("button");
+        addB.className = "btn-light";
+        addB.textContent = "+ Add Badge Row";
+        addB.style.marginBottom = "10px";
+        addB.addEventListener("click", function () {
+          card.badges = card.badges || [];
+          card.badges.push({ label: "ACTION", theme: "blue", text: "Description text" });
+          renderAll();
+        });
+        sc.appendChild(addB);
+
+        sc.appendChild(makeField("Body / Bullet Lines", makeTextarea(card.body, function (v) { card.body = v; }, 4), RICH_HINT));
+        sc.appendChild(makeField("Footer Note", makeTextInput(card.footer, function (v) { card.footer = v; })));
+
+        panel.appendChild(sc);
+      });
+
+      if (block.cards.length < 3) {
+        const addCard = document.createElement("button");
+        addCard.className = "btn-light";
+        addCard.textContent = "+ Add Callout Card";
+        addCard.addEventListener("click", function () {
+          block.cards.push({
+            title: "New Callout", theme: "blue", filled: true,
+            badges: [], body: "- Key point", footer: "", footerBold: false
+          });
+          renderAll();
+        });
+        panel.appendChild(addCard);
+      }
+    }
+
+    if (block.type === "noteBox") {
+      panel.appendChild(makeField("Title", makeTextInput(block.title, function (v) { block.title = v; })));
+      panel.appendChild(makeField("Colour Theme", makeThemeSelect(block.theme, function (v) { block.theme = v; })));
+      panel.appendChild(makeField("Content", makeTextarea(block.body, function (v) { block.body = v; }, 5), RICH_HINT));
+    }
+
+    if (block.type === "legend") {
+      panel.appendChild(makeField("Abbreviations / Legend Text", makeTextarea(block.text, function (v) { block.text = v; }, 3)));
+    }
+  }
+
+  // Wire up Palette items (click OR drag to add)
+  document.querySelectorAll(".palette-item").forEach(function (el) {
+    const type = el.dataset.add;
+    el.addEventListener("click", function () {
+      const nb = createDefaultBlock(type);
+      state.blocks.push(nb);
+      state.selectedId = nb.id;
+      renderAll();
+      showToast("Added " + BLOCK_LABELS[type]);
+    });
+    el.addEventListener("dragstart", function (ev) {
+      dragInfo = { kind: "palette", type: type };
+      ev.dataTransfer.effectAllowed = "copy";
+      ev.dataTransfer.setData("text/plain", type);
+    });
+  });
+
+  // Drop end zone
+  const dropEndZone = document.getElementById("dropEndZone");
+  dropEndZone.addEventListener("dragover", function (ev) {
+    ev.preventDefault();
+    dropEndZone.classList.add("active");
+  });
+  dropEndZone.addEventListener("dragleave", function () {
+    dropEndZone.classList.remove("active");
+  });
+  dropEndZone.addEventListener("drop", function (ev) {
+    ev.preventDefault();
+    dropEndZone.classList.remove("active");
+    if (!dragInfo) return;
+    if (dragInfo.kind === "palette") {
+      const nb = createDefaultBlock(dragInfo.type);
+      state.blocks.push(nb);
+      state.selectedId = nb.id;
+      dragInfo = null;
+      renderAll();
+    } else if (dragInfo.kind === "block") {
+      const idx = state.blocks.findIndex(function (x) { return x.id === dragInfo.id; });
+      if (idx !== -1) {
+        const moved = state.blocks.splice(idx, 1)[0];
+        state.blocks.push(moved);
+        state.selectedId = moved.id;
+        dragInfo = null;
+        renderAll();
+      }
+    }
+  });
+
+  // Viewport switcher
+  const vpLabels = {
+    clinibee: "Preview: Article Column (~650px)",
+    wide: "Preview: Wide Desktop (920px)",
+    mobile: "Preview: Mobile Phone (375px)"
+  };
+  document.querySelectorAll(".vp-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const vp = btn.dataset.vp;
+      state.viewport = vp;
+      document.querySelectorAll(".vp-btn").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      const frame = document.getElementById("canvasFrame");
+      const meta = document.getElementById("canvasMetaBar");
+      frame.className = "canvas-frame vp-" + vp;
+      meta.className = "canvas-meta-bar vp-" + vp;
+      document.getElementById("canvasWidthLabel").textContent = vpLabels[vp];
+    });
+  });
+
+  // Topbar actions
+  document.getElementById("btnLoadStarter").addEventListener("click", function () {
+    state.blocks = createStarterBlocks();
+    state.selectedId = state.blocks[0].id;
+    renderAll();
+    showToast("Loaded Evelina CHD starter template");
+  });
+
+  document.getElementById("btnClear").addEventListener("click", function () {
+    state.blocks = [createDefaultBlock("header")];
+    state.selectedId = state.blocks[0].id;
+    renderAll();
+    showToast("Started blank chart");
+  });
+
+  document.getElementById("btnExportJson").addEventListener("click", function () {
+    const blob = new Blob([JSON.stringify({ version: 1, blocks: state.blocks }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "html-chart.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Saved html-chart.json");
+  });
+
+  document.getElementById("btnImportJson").addEventListener("click", function () {
+    document.getElementById("fileJsonInput").click();
+  });
+
+  document.getElementById("fileJsonInput").addEventListener("change", function (ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const data = JSON.parse(reader.result);
+        const blocks = Array.isArray(data) ? data : data.blocks;
+        if (!Array.isArray(blocks)) throw new Error("Invalid format");
+        state.blocks = blocks;
+        state.selectedId = blocks[0] ? blocks[0].id : null;
+        renderAll();
+        showToast("Loaded chart from JSON");
+      } catch (e) {
+        showToast("Could not read JSON file");
+      }
+      ev.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  function copyHtmlToClipboard() {
+    const html = exportFullHtml(state.blocks);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(html).then(function () {
+        showToast("HTML copied to clipboard!");
+      }, function () {
+        fallbackCopy(html);
+      });
+    } else {
+      fallbackCopy(html);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast("Clinibee HTML copied to clipboard!");
+  }
+
+  document.getElementById("btnCopyHtml").addEventListener("click", copyHtmlToClipboard);
+
+  // View HTML modal
+  const htmlModal = document.getElementById("htmlModal");
+  document.getElementById("btnViewHtml").addEventListener("click", function () {
+    document.getElementById("codeOutput").value = exportFullHtml(state.blocks);
+    htmlModal.classList.add("open");
+  });
+  document.getElementById("btnModalClose").addEventListener("click", function () {
+    htmlModal.classList.remove("open");
+  });
+  htmlModal.addEventListener("click", function (ev) {
+    if (ev.target === htmlModal) htmlModal.classList.remove("open");
+  });
+  document.getElementById("btnModalCopy").addEventListener("click", copyHtmlToClipboard);
+
+  // Initialize
+  loadState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
