@@ -699,6 +699,7 @@
         <option value="chd">CHD Feeding Protocol (RAG)</option>
         <option value="cuddle">Delivery Room Cuddle (Pathway)</option>
         <option value="murmur">Newborn Heart Murmur (Branching)</option>
+        <option value="perfusion">Poor Perfusion / Hypotension</option>
         <option value="blank">Blank Chart</option>
       </select>
       <button class="btn" id="btnImportJson" title="Open a saved .json chart">Load JSON</button>
@@ -1289,6 +1290,125 @@
     ];
   }
 
+  // Fourth Starter Template: Management of Poor Perfusion / Hypotension in Neonates
+  function createPerfusionBlocks() {
+    return [
+      {
+        id: uid(),
+        type: "header",
+        title: "Management of poor perfusion / hypotension in neonates",
+        subtitle: ""
+      },
+      {
+        id: uid(),
+        type: "callouts",
+        cards: [
+          {
+            title: "Clinical Triggers:",
+            theme: "blue",
+            filled: true,
+            badges: [],
+            body: "- Low blood pressure · Low pH\n- High lactate · Low urine output\n- Tachycardia · Hypoxemia\n- Quiet child · Parental concerns",
+            footer: "",
+            footerBold: false
+          },
+          {
+            title: "Risk Factors:",
+            theme: "blue",
+            filled: true,
+            badges: [],
+            body: "- Antenatal blood loss · Chorioamnionitis\n- Perinatal asphyxia · Hydrops fetalis\n- Pulmonary hypoplasia · TTTS\n- Severe growth restriction · PDA\n- Prematurity · Antenatal medications",
+            footer: "",
+            footerBold: false
+          }
+        ]
+      },
+      {
+        id: uid(),
+        type: "banner",
+        theme: "teal",
+        icon: "none",
+        text: "Poor perfusion state",
+        showDownArrow: true
+      },
+      {
+        id: uid(),
+        type: "banner",
+        theme: "teal",
+        icon: "none",
+        text: "What is the pathophysiology?",
+        showDownArrow: true
+      },
+      {
+        id: uid(),
+        type: "branchTracks",
+        align: "left",
+        tracks: [
+          {
+            label: "↓ SVR / ↑ leakage",
+            theme: "blue",
+            steps: [
+              {
+                connector: "",
+                title: "↓ SVR / ↑ leakage",
+                body: "- Low diastolic BP\n- Hypovolaemia\n- Septic shock (Warm)\n- NEC · PDA\n- Mechanical ventilation"
+              },
+              {
+                connector: "",
+                title: "Principles of therapy:",
+                body: "- Improve LV filling\n- Volume support*\n- Increase SVR\n**Suggested Drugs:**\n- Noradrenaline\n- Dopamine"
+              }
+            ]
+          },
+          {
+            label: "↑ Afterload / ↓ Preload",
+            theme: "amber",
+            steps: [
+              {
+                connector: "",
+                title: "↑ Afterload / ↓ Preload",
+                body: "- Low systolic BP\n- Transitional circulation\n- Early sepsis (Cold shock)\n- Pulmonary hypertension\n- Asphyxia and cooling\n- Polycythaemia"
+              },
+              {
+                connector: "Devise Management Plan",
+                title: "Principles of therapy:",
+                body: "- Improve contractility\n- Reduce SVR (support flow)\n- Volume support*\n**Suggested Drugs:**\n- Milrinone / Dobutamine\n- Adrenaline (Low Dose)"
+              }
+            ]
+          },
+          {
+            label: "Circulatory Failure",
+            theme: "red",
+            steps: [
+              {
+                connector: "",
+                title: "Circulatory Failure",
+                body: "- Severe PPHN\n- Progressive sepsis\n- Cardiogenic shock\n- Pneumothorax\n- Tamponade"
+              },
+              {
+                connector: "",
+                title: "Principles of therapy:",
+                body: "- Adrenal insufficiency\n- Restore circulation\n- Volume support*\n**Suggested Drugs:**\n- Adrenaline (Milrinone in PPHN – along with Nitric)\n- Hydrocortisone"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: uid(),
+        type: "noteBox",
+        title: "Practical Considerations:",
+        theme: "slate",
+        body: "- *Volume support only if history of blood loss or inodilator agent – blood Tx replaces volume and improves oxygen carrying capacity\n- Do not treat a single BP reading – assess clinically\n- Obtain central venous access and arterial access early\n- Consider hydrocortisone early, especially in sepsis/NEC\n- Early echo if severe hypotension/hypoxemia"
+      },
+      {
+        id: uid(),
+        type: "legend",
+        text: "Modified from: Mullaly R, ElKhuffash AF. Arch Dis Child Fetal Neonatal Ed 2024;109:F120–F127."
+      }
+    ];
+  }
+
   function createDefaultBlock(type) {
     if (type === "header") {
       return { id: uid(), type: "header", title: "Clinical Guideline Title", subtitle: "Target patient group · summary subtitle" };
@@ -1607,6 +1727,7 @@
 
     if (b.type === "branchTracks") {
       const tracks = b.tracks || [];
+      const isLeft = b.align === "left";
       const basis = tracks.length <= 2 ? "240px" : "175px";
       let tracksHtml = "";
       tracks.forEach(function (tr) {
@@ -1620,10 +1741,14 @@
               '      <span style="font-size: 15px; font-weight: 700; color: ' + th.dark + ';">&darr;</span>\n' +
               '    </div>\n';
           }
-          const bodyHtml = st.body ? esc(st.body).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\r?\n/g, "<br>") : "";
+          const bodyHtml = st.body
+            ? (isLeft
+                ? renderRichLines(st.body, "12px")
+                : esc(st.body).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\r?\n/g, "<br>"))
+            : "";
           stepsHtml +=
-            '    <div style="background: ' + th.tint + '; border: 1.5px solid ' + th.primary + '; border-radius: 9px; padding: 9px 11px; text-align: center; box-sizing: border-box;">\n' +
-            (st.title ? '      <div style="font-size: 12.5px; font-weight: 700; color: #111827; margin-bottom: ' + (bodyHtml ? '4px' : '0') + '; line-height: 1.3;">' + esc(st.title) + '</div>\n' : '') +
+            '    <div style="background: ' + th.tint + '; border: 1.5px solid ' + th.primary + '; border-radius: 9px; padding: 9px 11px; text-align: ' + (isLeft ? 'left' : 'center') + '; box-sizing: border-box;">\n' +
+            (st.title ? '      <div style="font-size: 12.5px; font-weight: 700; color: #111827; margin-bottom: ' + (bodyHtml ? '5px' : '0') + '; line-height: 1.3;">' + esc(st.title) + '</div>\n' : '') +
             (bodyHtml ? '      <div style="font-size: 12px; color: #1f2937; line-height: 1.38;">' + bodyHtml + '</div>\n' : '') +
             '    </div>\n';
         });
@@ -2318,6 +2443,16 @@
     }
 
     if (block.type === "branchTracks") {
+      const alignSel = document.createElement("select");
+      alignSel.innerHTML = '<option value="center">Centered Text</option><option value="left">Left-Aligned Bullets</option>';
+      alignSel.value = block.align === "left" ? "left" : "center";
+      alignSel.addEventListener("change", function () {
+        block.align = alignSel.value;
+        saveState();
+        renderCanvas();
+      });
+      panel.appendChild(makeField("Box Text Alignment", alignSel));
+
       (block.tracks || []).forEach(function (tr, tIdx) {
         const sc = document.createElement("div");
         sc.className = "subcard";
@@ -2526,6 +2661,11 @@
       state.selectedId = state.blocks[0].id;
       renderAll();
       showToast("Loaded Newborn Heart Murmur template");
+    } else if (val === "perfusion") {
+      state.blocks = createPerfusionBlocks();
+      state.selectedId = state.blocks[0].id;
+      renderAll();
+      showToast("Loaded Poor Perfusion / Hypotension template");
     } else if (val === "blank") {
       state.blocks = [createDefaultBlock("header")];
       state.selectedId = state.blocks[0].id;
