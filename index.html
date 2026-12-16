@@ -698,6 +698,7 @@
         <option value="">Templates&hellip;</option>
         <option value="chd">CHD Feeding Protocol (RAG)</option>
         <option value="cuddle">Delivery Room Cuddle (Pathway)</option>
+        <option value="murmur">Newborn Heart Murmur (Branching)</option>
         <option value="blank">Blank Chart</option>
       </select>
       <button class="btn" id="btnImportJson" title="Open a saved .json chart">Load JSON</button>
@@ -776,6 +777,14 @@
             <div class="palette-meta">
               <div class="palette-name">Decision Step</div>
               <div class="palette-desc">YES &darr; / NO &rarr; branch</div>
+            </div>
+          </div>
+
+          <div class="palette-item" draggable="true" data-add="branchTracks">
+            <div class="palette-icon" style="background:#ccfbf1;color:#0f766e;">&#9707;</div>
+            <div class="palette-meta">
+              <div class="palette-name">Branch Tracks</div>
+              <div class="palette-desc">2&ndash;3 parallel step chains</div>
             </div>
           </div>
 
@@ -862,6 +871,7 @@
     amber:  { label: "Amber",  primary: "#de8a24", dark: "#b45309", tint: "#fef7ec", tintBorder: "#f7dec0", footerBg: "#fffdf9" },
     yellow: { label: "Yellow", primary: "#d4a017", dark: "#854d0e", tint: "#fefce8", tintBorder: "#fde68a", footerBg: "#fffef7" },
     green:  { label: "Green",  primary: "#5a9c50", dark: "#2f6f26", tint: "#f1f8f0", tintBorder: "#d4ebd1", footerBg: "#f9fdf8" },
+    teal:   { label: "Teal",   primary: "#0d9488", dark: "#0f766e", tint: "#f0fdfa", tintBorder: "#99f6e4", footerBg: "#f8fffe" },
     blue:   { label: "Blue",   primary: "#2563eb", dark: "#1d4ed8", tint: "#eff6ff", tintBorder: "#bfdbfe", footerBg: "#f8fbff" },
     purple: { label: "Purple", primary: "#845ec2", dark: "#6d28d9", tint: "#f5f0fa", tintBorder: "#ddd0ef", footerBg: "#fbf9fe" },
     slate:  { label: "Slate",  primary: "#475569", dark: "#1e293b", tint: "#f8fafc", tintBorder: "#cbd5e1", footerBg: "#ffffff" }
@@ -872,6 +882,7 @@
     banner: "Banner Box",
     stepBox: "Step Box",
     decisionStep: "Decision Step",
+    branchTracks: "Branch Tracks",
     flowRow: "Flowchart Row",
     riskBar: "Risk Pill Bar",
     protocolCols: "Protocol Columns",
@@ -1161,6 +1172,123 @@
     ];
   }
 
+  // Third Starter Template: Newborn Heart Murmur Branching Assessment Pathway
+  function createMurmurBlocks() {
+    return [
+      {
+        id: uid(),
+        type: "header",
+        title: "Newborn heart murmur — assessment pathway",
+        subtitle: ""
+      },
+      {
+        id: uid(),
+        type: "banner",
+        theme: "teal",
+        icon: "none",
+        text: "Heart murmur detected on routine newborn exam",
+        showDownArrow: true
+      },
+      {
+        id: uid(),
+        type: "decisionStep",
+        theme: "red",
+        title: "Is the baby unwell, cyanosed, in cardiac failure, or with absent/decreased femoral pulses?",
+        body: "",
+        downBadge: "No",
+        downTheme: "blue",
+        showDownArrow: true,
+        branchBadge: "Yes",
+        branchTheme: "red",
+        branchBoxTheme: "red",
+        branchText: "Admit to NICU\nUrgent assessment + Paediatric Cardiology referral"
+      },
+      {
+        id: uid(),
+        type: "stepBox",
+        theme: "blue",
+        title: "Full clinical exam",
+        centerTitle: true,
+        columns: 1,
+        leftBody: "Check for dysmorphism, anomalies\nPre-/post-ductal sats; 4-limb BPs",
+        rightBody: "",
+        showDownArrow: true
+      },
+      {
+        id: uid(),
+        type: "branchTracks",
+        tracks: [
+          {
+            label: "No — Benign murmur",
+            theme: "green",
+            steps: [
+              {
+                connector: "",
+                title: "Grade 1–2/6 murmur, well baby, normal pulses, no click/ respiratory distress",
+                body: ""
+              },
+              {
+                connector: "",
+                title: "Review at ≥24h",
+                body: "If still present: 4-limb BP & sats\nDocument in EPIC\nSafety netting to parents\nDocument for GP 6–8 week review"
+              },
+              {
+                connector: "",
+                title: "If uncertain: Consult Reg/Cons",
+                body: "ECG/CXR not needed"
+              }
+            ]
+          },
+          {
+            label: "Significant murmur?",
+            theme: "amber",
+            steps: [
+              {
+                connector: "",
+                title: "Significant murmur?",
+                body: "(≥3/6, harsh, diastolic, pansystolic, continuous, click, hyperactivity)"
+              },
+              {
+                connector: "Yes",
+                title: "Consultant/Registrar review",
+                body: "4-limb BP & sats; Refer to Cardiology\nEcho or rapid access clinic\nFollow-up as per cardiology team"
+              }
+            ]
+          },
+          {
+            label: "Family history of CHD?",
+            theme: "teal",
+            steps: [
+              {
+                connector: "",
+                title: "Family history of congenital heart disease?",
+                body: "Is there a fetal assessment?"
+              },
+              {
+                connector: "Yes",
+                title: "Review fetal cardiology report in EPIC",
+                body: "Follow antenatal plan\nDiscuss with seniors if uncertain"
+              },
+              {
+                connector: "No",
+                title: "If no echo and normal antenatal + postnatal assessments:",
+                body: "No cardiology referral needed EXCEPT:\n• Bicuspid AV · Channelopathy\n• Cardiomyopathy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: uid(),
+        type: "banner",
+        theme: "slate",
+        icon: "none",
+        text: "In all cases document review in Epic and complete 'OUTCOME' tab on NIPE site",
+        showDownArrow: false
+      }
+    ];
+  }
+
   function createDefaultBlock(type) {
     if (type === "header") {
       return { id: uid(), type: "header", title: "Clinical Guideline Title", subtitle: "Target patient group · summary subtitle" };
@@ -1185,6 +1313,27 @@
         downBadge: "YES", downTheme: "green", showDownArrow: true,
         branchBadge: "NO", branchTheme: "red", branchBoxTheme: "red",
         branchText: "Do NOT proceed.\n\nRe-assess and escalate."
+      };
+    }
+    if (type === "branchTracks") {
+      return {
+        id: uid(), type: "branchTracks",
+        tracks: [
+          {
+            label: "Branch A (Low risk)", theme: "green",
+            steps: [
+              { connector: "", title: "Initial assessment", body: "Key observation or criteria" },
+              { connector: "", title: "Follow-up plan", body: "Routine review & safety netting" }
+            ]
+          },
+          {
+            label: "Branch B (High risk)", theme: "amber",
+            steps: [
+              { connector: "", title: "Significant finding?", body: "Escalation criteria" },
+              { connector: "Yes", title: "Senior review", body: "Refer to specialist team" }
+            ]
+          }
+        ]
       };
     }
     if (type === "flowRow") {
@@ -1456,6 +1605,41 @@
       );
     }
 
+    if (b.type === "branchTracks") {
+      const tracks = b.tracks || [];
+      const basis = tracks.length <= 2 ? "240px" : "175px";
+      let tracksHtml = "";
+      tracks.forEach(function (tr) {
+        const th = THEMES[tr.theme] || THEMES.teal;
+        let stepsHtml = "";
+        (tr.steps || []).forEach(function (st, sIdx) {
+          if (sIdx > 0) {
+            stepsHtml +=
+              '    <div style="text-align: center; margin: 3px 0; line-height: 1.15;">\n' +
+              (st.connector ? '      <span style="display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid ' + th.primary + '; background: #ffffff; color: ' + th.dark + '; font-size: 10.5px; font-weight: 700; margin-right: 3px;">' + esc(st.connector) + '</span>\n' : '') +
+              '      <span style="font-size: 15px; font-weight: 700; color: ' + th.dark + ';">&darr;</span>\n' +
+              '    </div>\n';
+          }
+          const bodyHtml = st.body ? esc(st.body).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\r?\n/g, "<br>") : "";
+          stepsHtml +=
+            '    <div style="background: ' + th.tint + '; border: 1.5px solid ' + th.primary + '; border-radius: 9px; padding: 9px 11px; text-align: center; box-sizing: border-box;">\n' +
+            (st.title ? '      <div style="font-size: 12.5px; font-weight: 700; color: #111827; margin-bottom: ' + (bodyHtml ? '4px' : '0') + '; line-height: 1.3;">' + esc(st.title) + '</div>\n' : '') +
+            (bodyHtml ? '      <div style="font-size: 12px; color: #1f2937; line-height: 1.38;">' + bodyHtml + '</div>\n' : '') +
+            '    </div>\n';
+        });
+        tracksHtml +=
+          '  <div style="flex: 1 1 ' + basis + '; display: flex; flex-direction: column; box-sizing: border-box;">\n' +
+          (tr.label ? '    <div style="text-align: center; margin-bottom: 6px;"><span style="display: inline-block; background: ' + th.primary + '; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 999px;">' + esc(tr.label) + '</span></div>\n' : '') +
+          stepsHtml +
+          '  </div>\n';
+      });
+      return (
+        '<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-bottom: 12px;">\n' +
+        tracksHtml +
+        '</div>'
+      );
+    }
+
     if (b.type === "noteBox") {
       const th = THEMES[b.theme] || THEMES.blue;
       return (
@@ -1665,6 +1849,7 @@
       if (b.type === "header" && b.title) sub = b.title;
       if (b.type === "banner" && b.text) sub = b.text.split("\n")[0];
       if ((b.type === "stepBox" || b.type === "decisionStep") && b.title) sub = b.title;
+      if (b.type === "branchTracks") sub = "Tracks: " + (b.tracks || []).map(function (t) { return t.label || "Track"; }).join(" / ");
       if (b.type === "protocolCols") sub = "Columns: " + (b.columns || []).map(function (c) { return c.title; }).join(" / ");
       if (b.type === "noteBox" && b.title) sub = b.title;
 
@@ -2132,6 +2317,116 @@
       panel.appendChild(makeField("Side Branch Box Text", makeTextarea(block.branchText, function (v) { block.branchText = v; }, 3)));
     }
 
+    if (block.type === "branchTracks") {
+      (block.tracks || []).forEach(function (tr, tIdx) {
+        const sc = document.createElement("div");
+        sc.className = "subcard";
+        const sh = document.createElement("div");
+        sh.className = "subcard-head";
+        sh.innerHTML = '<span class="subcard-title">Track ' + (tIdx + 1) + ': ' + esc(tr.label || "Untitled") + '</span>';
+        const acts = document.createElement("div");
+        acts.style.display = "flex";
+        acts.style.gap = "4px";
+        if (tIdx > 0) {
+          const lb = document.createElement("button");
+          lb.className = "btn-light";
+          lb.textContent = "←";
+          lb.addEventListener("click", function () {
+            const tmp = block.tracks[tIdx - 1];
+            block.tracks[tIdx - 1] = block.tracks[tIdx];
+            block.tracks[tIdx] = tmp;
+            renderAll();
+          });
+          acts.appendChild(lb);
+        }
+        if (tIdx < block.tracks.length - 1) {
+          const rb = document.createElement("button");
+          rb.className = "btn-light";
+          rb.textContent = "→";
+          rb.addEventListener("click", function () {
+            const tmp = block.tracks[tIdx + 1];
+            block.tracks[tIdx + 1] = block.tracks[tIdx];
+            block.tracks[tIdx] = tmp;
+            renderAll();
+          });
+          acts.appendChild(rb);
+        }
+        if (block.tracks.length > 1) {
+          const rm = document.createElement("button");
+          rm.className = "btn-danger-ghost";
+          rm.textContent = "×";
+          rm.addEventListener("click", function () {
+            block.tracks.splice(tIdx, 1);
+            renderAll();
+          });
+          acts.appendChild(rm);
+        }
+        sh.appendChild(acts);
+        sc.appendChild(sh);
+
+        const rr = document.createElement("div");
+        rr.className = "field-row";
+        rr.appendChild(makeField("Track Pill Label", makeTextInput(tr.label, function (v) { tr.label = v; })));
+        rr.appendChild(makeField("Colour", makeThemeSelect(tr.theme, function (v) { tr.theme = v; })));
+        sc.appendChild(rr);
+
+        (tr.steps || []).forEach(function (st, sIdx) {
+          const sb = document.createElement("div");
+          sb.style.borderTop = "1px dashed #cbd5e1";
+          sb.style.paddingTop = "8px";
+          sb.style.marginTop = "6px";
+
+          const sHead = document.createElement("div");
+          sHead.className = "subcard-head";
+          sHead.innerHTML = '<span style="font-size:11.5px;font-weight:700;color:#475569;">Box ' + (sIdx + 1) + '</span>';
+          if (tr.steps.length > 1) {
+            const rmS = document.createElement("button");
+            rmS.className = "btn-danger-ghost";
+            rmS.textContent = "Remove Box";
+            rmS.addEventListener("click", function () {
+              tr.steps.splice(sIdx, 1);
+              renderAll();
+            });
+            sHead.appendChild(rmS);
+          }
+          sb.appendChild(sHead);
+
+          if (sIdx > 0) {
+            sb.appendChild(makeField("Arrow Label (optional, e.g. Yes / No)", makeTextInput(st.connector, function (v) { st.connector = v; })));
+          }
+          sb.appendChild(makeField("Box Title", makeTextInput(st.title, function (v) { st.title = v; })));
+          sb.appendChild(makeField("Box Details", makeTextarea(st.body, function (v) { st.body = v; }, 3)));
+          sc.appendChild(sb);
+        });
+
+        const addS = document.createElement("button");
+        addS.className = "btn-light";
+        addS.textContent = "+ Add Box to Track";
+        addS.style.marginTop = "4px";
+        addS.addEventListener("click", function () {
+          tr.steps.push({ connector: "", title: "Next step", body: "Action details" });
+          renderAll();
+        });
+        sc.appendChild(addS);
+
+        panel.appendChild(sc);
+      });
+
+      if (block.tracks.length < 3) {
+        const addTr = document.createElement("button");
+        addTr.className = "btn-light";
+        addTr.textContent = "+ Add Parallel Track";
+        addTr.addEventListener("click", function () {
+          block.tracks.push({
+            label: "New Branch", theme: "teal",
+            steps: [{ connector: "", title: "Branch step", body: "Details" }]
+          });
+          renderAll();
+        });
+        panel.appendChild(addTr);
+      }
+    }
+
     if (block.type === "noteBox") {
       panel.appendChild(makeField("Title", makeTextInput(block.title, function (v) { block.title = v; })));
       panel.appendChild(makeField("Colour Theme", makeThemeSelect(block.theme, function (v) { block.theme = v; })));
@@ -2226,6 +2521,11 @@
       state.selectedId = state.blocks[0].id;
       renderAll();
       showToast("Loaded Delivery Room Cuddle template");
+    } else if (val === "murmur") {
+      state.blocks = createMurmurBlocks();
+      state.selectedId = state.blocks[0].id;
+      renderAll();
+      showToast("Loaded Newborn Heart Murmur template");
     } else if (val === "blank") {
       state.blocks = [createDefaultBlock("header")];
       state.selectedId = state.blocks[0].id;
