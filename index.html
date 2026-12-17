@@ -1116,10 +1116,10 @@
         theme: "purple",
         title: "3. INITIAL STABILISATION COMPLETE?",
         body: "- FiO₂ < 0.30\n- HR stable (>100)\n- Temp: 36.8–37.2 °C\n- No escalation needed",
-        downBadge: "YES",
+        downBadge: "If YES",
         downTheme: "green",
         showDownArrow: true,
-        branchBadge: "NO",
+        branchBadge: "If NO",
         branchTheme: "red",
         branchBoxTheme: "red",
         branchText: "Do NOT proceed with cuddle.\n\nContinue stabilisation and re-assess."
@@ -1130,10 +1130,10 @@
         theme: "purple",
         title: "4. SAFE TO PROCEED?",
         body: "- Airway / ETT secure\n- CPAP or ventilation can be maintained\n- Mother stable\n- Adequate space and staff available",
-        downBadge: "YES",
+        downBadge: "If YES",
         downTheme: "green",
         showDownArrow: true,
-        branchBadge: "NO",
+        branchBadge: "If NO",
         branchTheme: "red",
         branchBoxTheme: "red",
         branchText: "Do NOT proceed with cuddle.\n\nContinue stabilisation and re-assess."
@@ -1205,10 +1205,10 @@
         theme: "red",
         title: "Is the baby unwell, cyanosed, in cardiac failure, or with absent/decreased femoral pulses?",
         body: "",
-        downBadge: "No",
+        downBadge: "If No",
         downTheme: "blue",
         showDownArrow: true,
-        branchBadge: "Yes",
+        branchBadge: "If Yes",
         branchTheme: "red",
         branchBoxTheme: "red",
         branchText: "Admit to NICU\nUrgent assessment + Paediatric Cardiology referral"
@@ -1449,8 +1449,8 @@
         id: uid(), type: "decisionStep", theme: "purple",
         title: "SAFE TO PROCEED?",
         body: "- Criterion 1 met\n- Criterion 2 met",
-        downBadge: "YES", downTheme: "green", showDownArrow: true,
-        branchBadge: "NO", branchTheme: "red", branchBoxTheme: "red",
+        downBadge: "If YES", downTheme: "green", showDownArrow: true,
+        branchBadge: "If NO", branchTheme: "red", branchBoxTheme: "red",
         branchText: "Do NOT proceed.\n\nRe-assess and escalate."
       };
     }
@@ -1741,25 +1741,29 @@
       const boxTh = THEMES[b.branchBoxTheme] || THEMES.red;
       const branchLines = esc(b.branchText || "").replace(/\r?\n/g, "<br>");
       return (
-        '<div style="margin-bottom: ' + (b.showDownArrow ? '2px' : '10px') + ';">\n' +
+        '<div style="margin-bottom: ' + (b.showDownArrow ? '4px' : '10px') + ';">\n' +
         '  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">\n' +
         '    <div style="flex: 2 1 270px; background: ' + th.tint + '; border: 1.5px solid ' + th.primary + '; border-radius: 10px; padding: 11px 14px; box-sizing: border-box;">\n' +
         (b.title ? '      <div style="font-size: 14px; font-weight: 700; color: #111827; text-align: center; margin-bottom: 8px; letter-spacing: 0.2px;">' + esc(b.title) + '</div>\n' : '') +
         '      ' + renderRichLines(b.body, "13px") + '\n' +
         '    </div>\n' +
-        '    <div style="display: flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0;">\n' +
-        '      <span style="font-size: 15px; font-weight: 700; color: ' + bth.dark + ';">&rarr;</span>\n' +
-        (b.branchBadge ? '      <span style="display: inline-block; min-width: 34px; text-align: center; padding: 3px 8px; border-radius: 999px; border: 1.5px solid ' + bth.primary + '; background: #ffffff; color: ' + bth.dark + '; font-size: 11px; font-weight: 700; white-space: nowrap;">' + esc(b.branchBadge) + '</span>\n' : '') +
-        '      <span style="font-size: 15px; font-weight: 700; color: ' + bth.dark + ';">&rarr;</span>\n' +
-        '    </div>\n' +
-        '    <div style="flex: 1 1 135px; background: ' + boxTh.tint + '; border: 1.5px solid ' + boxTh.primary + '; border-radius: 10px; padding: 10px 12px; text-align: center; font-size: 12.5px; font-weight: 700; color: #111827; box-sizing: border-box;">\n' +
-        '      ' + branchLines + '\n' +
+        '    <div style="flex: 1 1 200px; display: flex; align-items: center; gap: 6px; box-sizing: border-box;">\n' +
+        '      <div style="display: flex; align-items: center; justify-content: center; gap: 3px; flex-shrink: 0;">\n' +
+        (b.branchBadge ? '        <span style="display: inline-block; padding: 3px 8px; border-radius: 999px; border: 1.5px solid ' + bth.primary + '; background: #ffffff; color: ' + bth.dark + '; font-size: 11px; font-weight: 700; white-space: nowrap;">' + esc(b.branchBadge) + '</span>\n' : '') +
+        '        <span style="font-size: 15px; font-weight: 700; color: ' + bth.dark + ';">&rarr;</span>\n' +
+        '      </div>\n' +
+        '      <div style="flex: 1 1 120px; background: ' + boxTh.tint + '; border: 1.5px solid ' + boxTh.primary + '; border-radius: 10px; padding: 9px 11px; text-align: center; font-size: 12.5px; font-weight: 700; color: #111827; box-sizing: border-box;">\n' +
+        '        ' + branchLines + '\n' +
+        '      </div>\n' +
         '    </div>\n' +
         '  </div>\n' +
         (b.showDownArrow
-          ? '  <div style="text-align: center; margin: 4px 0 2px 0; line-height: 1.2;">\n' +
-            (b.downBadge ? '    <span style="display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1.5px solid ' + dth.primary + '; background: ' + dth.tint + '; color: ' + dth.dark + '; font-size: 11px; font-weight: 700; margin-right: 4px;">' + esc(b.downBadge) + '</span>\n' : '') +
-            '    <span style="font-size: 16px; font-weight: 700; color: ' + dth.dark + ';">&darr;</span>\n' +
+          ? '  <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; margin-bottom: 2px;">\n' +
+            '    <div style="flex: 2 1 270px; text-align: center; line-height: 1.2;">\n' +
+            (b.downBadge ? '      <span style="display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1.5px solid ' + dth.primary + '; background: ' + dth.tint + '; color: ' + dth.dark + '; font-size: 11px; font-weight: 700; margin-right: 4px; vertical-align: middle;">' + esc(b.downBadge) + '</span>\n' : '') +
+            '      <span style="font-size: 16px; font-weight: 700; color: ' + dth.dark + '; vertical-align: middle;">&darr;</span>\n' +
+            '    </div>\n' +
+            '    <div style="flex: 1 1 200px; height: 0; overflow: hidden;"></div>\n' +
             '  </div>\n'
           : '') +
         '</div>'
